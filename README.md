@@ -55,7 +55,16 @@ Tudo é cobrado por uso; parado, custa perto de zero.
 | API Gateway HTTP API | por requisição |
 | CloudWatch Logs | retenção de 14 dias |
 
-Sem NAT Gateway, sem VPC, sem banco ligado, sem contêiner rodando. O custo real da POC é o da triagem. Cada pedido passa primeiro pelo modelo barato (Claude Haiku 5.5). Só sobe para o modelo forte (Claude Opus 5.5) quando o barato classifica como bug claro, marca o pedido como complexo ou não devolve resposta válida, e sempre que uma pessoa devolve o caso com contexto novo. Quando sobe, o modelo forte recebe a leitura do barato (módulo, categoria, entendimento e motivo) como ponto de partida, com a instrução de conferir e discordar se a evidência não sustentar. O modelo usado fica em `triageModel` e a categoria da primeira leitura em `firstPassKind`, para medir quanto os dois discordam. Os dois são parâmetros: `ModelFast` e `ModelStrong`.
+Sem NAT Gateway, sem VPC, sem banco ligado, sem contêiner rodando. O custo real da POC é o da triagem, que escolhe o modelo pela complexidade:
+
+| Situação | Modelo |
+| --- | --- |
+| Todo pedido, primeira leitura | Claude Haiku 5.5 |
+| O Haiku marcou como complexo, ou não respondeu | Claude Sonnet 5.5 |
+| Uma pessoa devolveu o caso com contexto novo | Claude Sonnet 5.5 direto |
+| Qualquer modelo classificou como bug claro (pode autorizar ação) | Claude Opus 5.5 confirma |
+
+Cada modelo recebe a leitura do anterior (módulo, categoria, entendimento e motivo) como ponto de partida, com a instrução de conferir e discordar se a evidência não sustentar. O modelo final fica em `triageModel` e a categoria da primeira leitura em `firstPassKind`, para medir quanto eles discordam. Os três são parâmetros: `ModelFast`, `ModelMid` e `ModelStrong`.
 
 ## Rodar
 

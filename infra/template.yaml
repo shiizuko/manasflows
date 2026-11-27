@@ -12,6 +12,7 @@ Parameters:
   PosthogProjectId: { Type: String, Default: "" }
   PosthogApiKey: { Type: String, NoEcho: true, Default: "" }
   ModelFast: { Type: String, Default: anthropic.claude-haiku-5-5 }
+  ModelMid: { Type: String, Default: anthropic.claude-sonnet-5-5 }
   ModelStrong: { Type: String, Default: anthropic.claude-opus-5-5 }
   ModelRegion: { Type: String, Default: us-east-1 }
   FixEnabled: { Type: String, AllowedValues: ["true", "false"], Default: "false" }
@@ -163,6 +164,7 @@ Resources:
       Environment:
         Variables:
           MODEL_FAST: !Ref ModelFast
+          MODEL_MID: !Ref ModelMid
           MODEL_STRONG: !Ref ModelStrong
           MODEL_REGION: !Ref ModelRegion
           FIX_ENABLED: !Ref FixEnabled

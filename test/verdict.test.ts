@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { caseId, hmacHex, safeEqual } from "../src/lib/ids.js";
-import { buildUserPrompt, needsStrongModel } from "../src/lib/model.js";
+import { buildUserPrompt, nextTier } from "../src/lib/model.js";
 import { decide } from "../src/lib/verdict.js";
 
 const t = (kind: "bug_claro" | "duvida" | "ambiguo" | "ja_existe", complexity: "simples" | "complexa" = "simples") => ({ kind, complexity, module: "Pesquisa", understood: "x", reason: "y", suggestedReply: "z" });
@@ -38,16 +38,23 @@ describe("ids", () => {
   });
 });
 
-describe("needsStrongModel", () => {
-  it("keeps the cheap answer only for simple cases that go to a person anyway", () => {
-    for (const k of ["duvida", "ambiguo", "ja_existe"] as const) expect(needsStrongModel(t(k))).toBe(false);
+describe("nextTier", () => {
+  it("keeps the cheap answer for simple cases that go to a person anyway", () => {
+    for (const k of ["duvida", "ambiguo", "ja_existe"] as const) expect(nextTier("fast", t(k))).toBeUndefined();
   });
-  it("escalates anything that could authorize an action", () => {
-    expect(needsStrongModel(t("bug_claro"))).toBe(true);
+  it("sends complex cases to the middle model, not the strong one", () => {
+    expect(nextTier("fast", t("ambiguo", "complexa"))).toBe("mid");
+    expect(nextTier("mid", t("ambiguo", "complexa"))).toBeUndefined();
   });
-  it("escalates what the cheap model calls complex, and a failed first pass", () => {
-    expect(needsStrongModel(t("ja_existe", "complexa"))).toBe(true);
-    expect(needsStrongModel(undefined)).toBe(true);
+  it("always has the strong model confirm anything that could authorize an action", () => {
+    expect(nextTier("fast", t("bug_claro"))).toBe("strong");
+    expect(nextTier("mid", t("bug_claro"))).toBe("strong");
+  });
+  it("climbs one tier when a model returns nothing, and stops at the top", () => {
+    expect(nextTier("fast", undefined)).toBe("mid");
+    expect(nextTier("mid", undefined)).toBe("strong");
+    expect(nextTier("strong", undefined)).toBeUndefined();
+    expect(nextTier("strong", t("bug_claro"))).toBeUndefined();
   });
 });
 
