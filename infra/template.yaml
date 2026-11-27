@@ -1,0 +1,126 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Workflow Auto POC. Everything is pay-per-use; nothing runs while idle.
+
+Parameters:
+  SlackSigningSecret:
+    Type: String
+    NoEcho: true
+
+Globals:
+  Function:
+    Runtime: nodejs22.x
+    Architectures: [arm64]
+    MemorySize: 256
+    Timeout: 30
+    CodeUri: ../dist
+    LoggingConfig:
+      LogGroup: !Ref Logs
+    Environment:
+      Variables:
+        CASES_TABLE: !Ref Cases
+
+Resources:
+  Logs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      RetentionInDays: 14
+
+  Cases:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: pk, AttributeType: S }
+      KeySchema:
+        - { AttributeName: pk, KeyType: HASH }
+
+  Api:
+    Type: AWS::Serverless::HttpApi
+
+  Intake:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: intake.handler
+      Environment:
+        Variables:
+          SLACK_SIGNING_SECRET: !Ref SlackSigningSecret
+          STATE_MACHINE_ARN: !Ref Flow
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+        - StepFunctionsExecutionPolicy: { StateMachineName: !GetAtt Flow.Name }
+      Events:
+        Slack:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: /slack/events, Method: POST }
+
+  Triage:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: triage.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+
+  WaitHuman:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: wait-human.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+
+  Decide:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: decide.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+        - Statement:
+            - Effect: Allow
+              Action: [states:SendTaskSuccess, states:SendTaskFailure]
+              Resource: "*"
+      Events:
+        Decision:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: "/cases/{id}/decision", Method: POST, Auth: { Authorizer: AWS_IAM } }
+
+  Flow:
+    Type: AWS::Serverless::StateMachine
+    Properties:
+      Type: STANDARD
+      Policies:
+        - LambdaInvokePolicy: { FunctionName: !Ref Triage }
+        - LambdaInvokePolicy: { FunctionName: !Ref WaitHuman }
+      Definition:
+        StartAt: Triage
+        States:
+          Triage:
+            Type: Task
+            Resource: !GetAtt Triage.Arn
+            Next: NeedsHuman
+          NeedsHuman:
+            Type: Choice
+            Choices:
+              - Variable: $.verdict
+                StringEquals: resolvido
+                Next: WaitDeployApproval
+            Default: WaitDecision
+          WaitDecision:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke.waitForTaskToken
+            Parameters:
+              FunctionName: !Ref WaitHuman
+              Payload: { "caseId.$": "$.caseId", "taskToken.$": "$$.Task.Token" }
+            TimeoutSeconds: 1209600
+            End: true
+          WaitDeployApproval:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke.waitForTaskToken
+            Parameters:
+              FunctionName: !Ref WaitHuman
+              Payload: { "caseId.$": "$.caseId", "taskToken.$": "$$.Task.Token" }
+            TimeoutSeconds: 1209600
+            End: true
+
+Outputs:
+  SlackEventsUrl:
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/slack/events"
