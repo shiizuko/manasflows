@@ -51,6 +51,8 @@ export interface RequestCase {
   suggestedReply?: string;
   /** Which model produced the current triage, to track cost per case. */
   triageModel?: string;
+  /** What the fast model said before the strong model took over; lets us measure how often they disagree. */
+  firstPassKind?: string;
   session?: SessionEvidence;
   prUrl?: string;
   deploy?: "staging" | "prod";

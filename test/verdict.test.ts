@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { caseId, hmacHex, safeEqual } from "../src/lib/ids.js";
-import { needsStrongModel } from "../src/lib/model.js";
+import { buildUserPrompt, needsStrongModel } from "../src/lib/model.js";
 import { decide } from "../src/lib/verdict.js";
 
 const t = (kind: "bug_claro" | "duvida" | "ambiguo" | "ja_existe", complexity: "simples" | "complexa" = "simples") => ({ kind, complexity, module: "Pesquisa", understood: "x", reason: "y", suggestedReply: "z" });
@@ -48,5 +48,18 @@ describe("needsStrongModel", () => {
   it("escalates what the cheap model calls complex, and a failed first pass", () => {
     expect(needsStrongModel(t("ja_existe", "complexa"))).toBe(true);
     expect(needsStrongModel(undefined)).toBe(true);
+  });
+});
+
+describe("buildUserPrompt", () => {
+  const c = { pk: "CASE#1", id: "1", source: "slack" as const, originRef: "C:1", client: "Elo", requester: "u", message: "o botão não salva", receivedAt: "2026-11-27T10:00:00Z", status: "aberto" as const, decisions: [] };
+  it("hands the fast model's reading to the strong model", () => {
+    const p = buildUserPrompt(c, "ctx", undefined, t("bug_claro", "complexa"));
+    expect(p).toContain("<primeira_leitura");
+    expect(p).toContain("categoria: bug_claro");
+    expect(p.indexOf("<primeira_leitura")).toBeLessThan(p.indexOf("<pedido"));
+  });
+  it("leaves it out on the first pass", () => {
+    expect(buildUserPrompt(c, "ctx")).not.toContain("<primeira_leitura");
   });
 });

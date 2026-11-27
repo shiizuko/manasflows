@@ -18,13 +18,14 @@ export async function handler(input: { caseId: string }): Promise<{ caseId: stri
     });
   }
 
-  const { result: t, model } = await triage(c, clientContext(c.client), session);
+  const { result: t, model, first } = await triage(c, clientContext(c.client), session);
   const d = decide(t, process.env.FIX_ENABLED === "true");
   await patchCase(c.id, {
     verdict: d.verdict,
     gates: d.gates,
     session,
     triageModel: model,
+    firstPassKind: first?.kind,
     module: t?.module,
     understood: t?.understood,
     reason: t
