@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { caseId, hmacHex, safeEqual } from "../src/lib/ids.js";
+import { needsStrongModel } from "../src/lib/model.js";
 import { decide } from "../src/lib/verdict.js";
 
-const t = (kind: "bug_claro" | "duvida" | "ambiguo" | "ja_existe") => ({ kind, module: "Pesquisa", understood: "x", reason: "y", suggestedReply: "z" });
+const t = (kind: "bug_claro" | "duvida" | "ambiguo" | "ja_existe", complexity: "simples" | "complexa" = "simples") => ({ kind, complexity, module: "Pesquisa", understood: "x", reason: "y", suggestedReply: "z" });
 
 describe("decide", () => {
   it("sends a missing triage to a person", () => {
@@ -34,5 +35,18 @@ describe("ids", () => {
     expect(safeEqual(sig, hmacHex("s", "body"))).toBe(true);
     expect(safeEqual(sig, hmacHex("s", "other"))).toBe(false);
     expect(safeEqual(sig, "short")).toBe(false);
+  });
+});
+
+describe("needsStrongModel", () => {
+  it("keeps the cheap answer only for simple cases that go to a person anyway", () => {
+    for (const k of ["duvida", "ambiguo", "ja_existe"] as const) expect(needsStrongModel(t(k))).toBe(false);
+  });
+  it("escalates anything that could authorize an action", () => {
+    expect(needsStrongModel(t("bug_claro"))).toBe(true);
+  });
+  it("escalates what the cheap model calls complex, and a failed first pass", () => {
+    expect(needsStrongModel(t("ja_existe", "complexa"))).toBe(true);
+    expect(needsStrongModel(undefined)).toBe(true);
   });
 });

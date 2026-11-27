@@ -49,6 +49,8 @@ export interface RequestCase {
   understood?: string;
   reason?: string;
   suggestedReply?: string;
+  /** Which model produced the current triage, to track cost per case. */
+  triageModel?: string;
   session?: SessionEvidence;
   prUrl?: string;
   deploy?: "staging" | "prod";

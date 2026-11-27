@@ -11,7 +11,8 @@ Parameters:
   PosthogHost: { Type: String, Default: "" }
   PosthogProjectId: { Type: String, Default: "" }
   PosthogApiKey: { Type: String, NoEcho: true, Default: "" }
-  ModelId: { Type: String, Default: anthropic.claude-opus-5-5 }
+  ModelFast: { Type: String, Default: anthropic.claude-haiku-5-5 }
+  ModelStrong: { Type: String, Default: anthropic.claude-opus-5-5 }
   ModelRegion: { Type: String, Default: us-east-1 }
   FixEnabled: { Type: String, AllowedValues: ["true", "false"], Default: "false" }
   FixRepo: { Type: String, Default: "" }
@@ -161,7 +162,8 @@ Resources:
       MemorySize: 512
       Environment:
         Variables:
-          MODEL_ID: !Ref ModelId
+          MODEL_FAST: !Ref ModelFast
+          MODEL_STRONG: !Ref ModelStrong
           MODEL_REGION: !Ref ModelRegion
           FIX_ENABLED: !Ref FixEnabled
           POSTHOG_HOST: !Ref PosthogHost
