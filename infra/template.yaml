@@ -3,22 +3,15 @@ Transform: AWS::Serverless-2016-10-31
 Description: Workflow Auto POC. Everything is pay-per-use; nothing runs while idle.
 
 Parameters:
-  PanelToken: { Type: String, NoEcho: true }
-  SlackSigningSecret: { Type: String, NoEcho: true, Default: "" }
-  SlackBotToken: { Type: String, NoEcho: true, Default: "" }
-  ConciergeSecret: { Type: String, NoEcho: true, Default: "" }
   ConciergeReplyUrl: { Type: String, Default: "" }
   PosthogHost: { Type: String, Default: "" }
   PosthogProjectId: { Type: String, Default: "" }
-  PosthogApiKey: { Type: String, NoEcho: true, Default: "" }
   ModelFast: { Type: String, Default: anthropic.claude-haiku-5-5 }
   ModelMid: { Type: String, Default: anthropic.claude-sonnet-5-5 }
   ModelStrong: { Type: String, Default: anthropic.claude-opus-5-5 }
   ModelRegion: { Type: String, Default: us-east-1 }
   FixEnabled: { Type: String, AllowedValues: ["true", "false"], Default: "false" }
   FixRepo: { Type: String, Default: "" }
-  GithubDispatchToken: { Type: String, NoEcho: true, Default: "" }
-  FixCallbackSecret: { Type: String, NoEcho: true, Default: "" }
 
 Globals:
   Function:
@@ -38,6 +31,16 @@ Resources:
     Type: AWS::Logs::LogGroup
     Properties:
       RetentionInDays: 14
+
+  ReadSecrets:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action: ssm:GetParameter
+            Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/workflow-auto/*"
 
   Cases:
     Type: AWS::DynamoDB::Table
@@ -66,9 +69,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: authorizer.handler
-      Environment:
-        Variables:
-          PANEL_TOKEN: !Ref PanelToken
+      Policies:
+        - !Ref ReadSecrets
 
   Panel:
     Type: AWS::Serverless::Function
@@ -109,9 +111,9 @@ Resources:
       Handler: slack.handler
       Environment:
         Variables:
-          SLACK_SIGNING_SECRET: !Ref SlackSigningSecret
           STATE_MACHINE_ARN: !Ref Flow
       Policies:
+        - !Ref ReadSecrets
         - DynamoDBCrudPolicy: { TableName: !Ref Cases }
         - StepFunctionsExecutionPolicy: { StateMachineName: !GetAtt Flow.Name }
         - Statement:
@@ -127,9 +129,9 @@ Resources:
       Handler: concierge.handler
       Environment:
         Variables:
-          CONCIERGE_SECRET: !Ref ConciergeSecret
           STATE_MACHINE_ARN: !Ref Flow
       Policies:
+        - !Ref ReadSecrets
         - DynamoDBCrudPolicy: { TableName: !Ref Cases }
         - StepFunctionsExecutionPolicy: { StateMachineName: !GetAtt Flow.Name }
         - Statement:
@@ -143,10 +145,8 @@ Resources:
     Type: AWS::Serverless::Function
     Properties:
       Handler: fix-result.handler
-      Environment:
-        Variables:
-          FIX_CALLBACK_SECRET: !Ref FixCallbackSecret
       Policies:
+        - !Ref ReadSecrets
         - DynamoDBCrudPolicy: { TableName: !Ref Cases }
         - Statement:
             - { Effect: Allow, Action: states:SendTaskSuccess, Resource: "*" }
@@ -170,8 +170,8 @@ Resources:
           FIX_ENABLED: !Ref FixEnabled
           POSTHOG_HOST: !Ref PosthogHost
           POSTHOG_PROJECT_ID: !Ref PosthogProjectId
-          POSTHOG_API_KEY: !Ref PosthogApiKey
       Policies:
+        - !Ref ReadSecrets
         - DynamoDBCrudPolicy: { TableName: !Ref Cases }
         - Statement:
             - Effect: Allow
@@ -191,10 +191,9 @@ Resources:
       Handler: notify.handler
       Environment:
         Variables:
-          SLACK_BOT_TOKEN: !Ref SlackBotToken
-          CONCIERGE_SECRET: !Ref ConciergeSecret
           CONCIERGE_REPLY_URL: !Ref ConciergeReplyUrl
       Policies:
+        - !Ref ReadSecrets
         - DynamoDBCrudPolicy: { TableName: !Ref Cases }
 
   DispatchFix:
@@ -204,9 +203,9 @@ Resources:
       Environment:
         Variables:
           FIX_REPO: !Ref FixRepo
-          GITHUB_DISPATCH_TOKEN: !Ref GithubDispatchToken
           FIX_CALLBACK_URL: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/fix/result"
       Policies:
+        - !Ref ReadSecrets
         - DynamoDBCrudPolicy: { TableName: !Ref Cases }
 
   Flow:

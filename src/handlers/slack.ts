@@ -2,6 +2,7 @@ import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda
 import { clientFromSlackChannel } from "../lib/context.js";
 import { openOrResume } from "../lib/flow.js";
 import { caseId, hmacHex, safeEqual } from "../lib/ids.js";
+import { secret } from "../lib/secrets.js";
 import { getCase } from "../lib/store.js";
 
 interface SlackEvent {
@@ -16,18 +17,18 @@ interface SlackEvent {
 }
 
 /** Slack signs every request; anything unsigned or older than 5 minutes is dropped. */
-function validSignature(event: APIGatewayProxyEventV2, body: string): boolean {
-  const secret = process.env.SLACK_SIGNING_SECRET;
+async function validSignature(event: APIGatewayProxyEventV2, body: string): Promise<boolean> {
+  const key = await secret("slack-signing-secret");
   const ts = event.headers["x-slack-request-timestamp"];
   const sig = event.headers["x-slack-signature"];
-  if (!secret || !ts || !sig) return false;
+  if (!key || !ts || !sig) return false;
   if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
-  return safeEqual(`v0=${hmacHex(secret, `v0:${ts}:${body}`)}`, sig);
+  return safeEqual(`v0=${hmacHex(key, `v0:${ts}:${body}`)}`, sig);
 }
 
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   const body = event.isBase64Encoded ? Buffer.from(event.body ?? "", "base64").toString() : (event.body ?? "");
-  if (!validSignature(event, body)) return { statusCode: 401, body: "invalid signature" };
+  if (!(await validSignature(event, body))) return { statusCode: 401, body: "invalid signature" };
 
   const payload = JSON.parse(body) as { type: string; challenge?: string; event?: SlackEvent };
   if (payload.type === "url_verification") return { statusCode: 200, body: payload.challenge ?? "" };

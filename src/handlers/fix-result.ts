@@ -2,6 +2,7 @@ import { SendTaskSuccessCommand, SFNClient } from "@aws-sdk/client-sfn";
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { z } from "zod";
 import { hmacHex, safeEqual } from "../lib/ids.js";
+import { secret } from "../lib/secrets.js";
 import { getCase, patchCase } from "../lib/store.js";
 
 const sfn = new SFNClient({});
@@ -10,9 +11,9 @@ const Payload = z.object({ caseId: z.string().min(1), prUrl: z.string().url().op
 /** Called by the fix workflow when it finishes. Only a PR with passing checks counts as "resolvido". */
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   const body = event.body ?? "";
-  const secret = process.env.FIX_CALLBACK_SECRET;
+  const key = await secret("fix-callback-secret");
   const sig = event.headers["x-workflow-signature"];
-  if (!secret || !sig || !safeEqual(hmacHex(secret, body), sig)) return { statusCode: 401, body: "invalid signature" };
+  if (!key || !sig || !safeEqual(hmacHex(key, body), sig)) return { statusCode: 401, body: "invalid signature" };
   const parsed = Payload.safeParse(JSON.parse(body));
   if (!parsed.success) return { statusCode: 400, body: parsed.error.message };
   const p = parsed.data;

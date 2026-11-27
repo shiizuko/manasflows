@@ -1,3 +1,4 @@
+import { secret } from "../lib/secrets.js";
 import { getCase, patchCase } from "../lib/store.js";
 
 /**
@@ -8,7 +9,7 @@ export async function handler(input: { caseId: string; taskToken: string }): Pro
   const c = await getCase(input.caseId);
   if (!c) throw new Error(`case ${input.caseId} not found`);
   const repo = process.env.FIX_REPO;
-  const token = process.env.GITHUB_DISPATCH_TOKEN;
+  const token = await secret("github-dispatch-token");
   if (!repo || !token) throw new Error("fix workflow is not configured");
   await patchCase(c.id, { taskToken: input.taskToken });
 

@@ -1,3 +1,4 @@
+import { secret } from "./secrets.js";
 import type { SessionEvidence } from "./types.js";
 
 interface HogRow extends Array<unknown> {}
@@ -9,7 +10,7 @@ interface HogRow extends Array<unknown> {}
 export async function lastSession(email: string, messageAt: string): Promise<SessionEvidence | undefined> {
   const host = process.env.POSTHOG_HOST;
   const project = process.env.POSTHOG_PROJECT_ID;
-  const key = process.env.POSTHOG_API_KEY;
+  const key = await secret("posthog-api-key");
   if (!host || !project || !key) return undefined;
 
   const query = `
