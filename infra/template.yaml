@@ -267,8 +267,6 @@ Resources:
           Notify:
             Type: Task
             Resource: !GetAtt Notify.Arn
-            Retry:
-              - { ErrorEquals: [States.TaskFailed], IntervalSeconds: 5, MaxAttempts: 2, BackoffRate: 2 }
             Catch:
               - { ErrorEquals: [States.ALL], ResultPath: $.notifyError, Next: WaitDecision }
             Next: AfterNotify

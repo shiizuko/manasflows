@@ -57,6 +57,8 @@ export interface RequestCase {
   prUrl?: string;
   deploy?: "staging" | "prod";
   notified?: boolean;
+  /** Last failure a person needs to know about (triage or delivery); cleared on the next success. */
+  lastError?: string;
   /** Extra context a person gave when sending the case back to the agent. */
   humanNotes?: string[];
   /** Step Functions task token while the case waits for a person or for the fix workflow. */

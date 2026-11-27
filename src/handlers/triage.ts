@@ -18,7 +18,13 @@ export async function handler(input: { caseId: string }): Promise<{ caseId: stri
     });
   }
 
-  const { result: t, model, first } = await triage(c, clientContext(c.client), session);
+  // A model failure must not strand the case: it goes to a person with the reason.
+  const outcome = await triage(c, clientContext(c.client), session).catch((err: unknown) => {
+    console.error("triage failed", err);
+    return { result: undefined, model: "nenhum", first: undefined, error: err instanceof Error ? err.message : String(err) };
+  });
+  const { result: t, model, first } = outcome;
+  const failure = "error" in outcome ? outcome.error : undefined;
   const d = decide(t, process.env.FIX_ENABLED === "true");
   await patchCase(c.id, {
     verdict: d.verdict,
@@ -33,6 +39,7 @@ export async function handler(input: { caseId: string }): Promise<{ caseId: stri
         ? `${t.reason} Correção automática desligada: uma pessoa decide.`
         : t.reason
       : "O modelo não devolveu uma triagem válida. Uma pessoa precisa olhar.",
+    lastError: failure ? `Triagem falhou: ${failure.slice(0, 300)}` : "",
     suggestedReply: t?.suggestedReply,
   });
   return { caseId: c.id, canFix: d.canFix };

@@ -468,6 +468,7 @@ function show(id) {
   const p = $("#panel");
   p.innerHTML = `<div class="p-top"><span class="status t-mono-bold">${esc(c.verdict || "em triagem")}</span><span class="tag t-label">${esc(c.module || "sem módulo")}</span><button class="icon-btn close" id="x" aria-label="Fechar" title="Fechar">${ic("close", "ico-md")}</button></div>
     <div class="sec"><span class="meta t-mono"><span>${ic("company")}${esc(c.client)}</span><span>${ic("user")}${esc(c.requester)}</span><span>${ic("clock")}${when(c.receivedAt)}</span><span>${c.id}</span></span></div>
+    ${c.lastError ? `<div class="sec"><p class="reason t-p-small" style="border-left-color:var(--red)">${esc(c.lastError)}</p></div>` : ""}
     <div class="sec"><span class="t-label">O que pediram</span><div class="quote t-p-small">${esc(c.message)}</div></div>
     ${s ? `<div class="sec"><span class="t-label">${ic("analytics")}Última sessão no PostHog</span><div class="ph"><span class="t-mono">${esc(s.start)} – ${esc(s.end)}</span><ol class="path t-mono">${s.paths.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       <ul class="signals"><li class="t-p-small">${ic("click")}${s.rageclicks} rage clicks</li><li class="t-p-small">${ic("bug")}${s.exceptions} erros capturados</li></ul><a class="link t-mono-bold" href="${esc(s.replayUrl)}" target="_blank" rel="noopener">${ic("play")}Assistir gravação</a></div></div>` : ""}
