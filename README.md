@@ -22,19 +22,26 @@ Agente que lê pedidos do Slack e do Concierge, resolve o que tem certeza e mand
 
 ## O que existe hoje
 
-| Parte | Estado |
-| --- | --- |
-| Entrada pelo Slack (assinatura verificada, sem duplicar caso) | feito, não testado contra o Slack real |
-| Tabela de casos (DynamoDB) | feito |
-| Pausa para decisão humana (Step Functions `waitForTaskToken`) | feito |
-| Rota de decisão do painel | feito |
-| Triagem com modelo | **não feito**: todo pedido vai para o painel |
-| Entrada pelo Concierge, contexto por cliente, PostHog | não feito |
-| Agente que corrige e abre PR | não feito |
-| Aviso na thread | não feito |
-| Painel de verdade (hoje só o protótipo) | não feito |
+Nada foi publicado na AWS ainda. O código compila, os testes passam e o template passa no cfn-lint, mas nenhuma parte foi testada contra Slack, Bedrock, PostHog ou GitHub de verdade.
 
-Nada foi publicado na AWS ainda.
+| Parte | Estado | Falta para funcionar |
+| --- | --- | --- |
+| Entrada pelo Slack (`/slack/events`) | feito | app do Slack com `app_mention` e `message.channels`; signing secret e bot token |
+| Entrada pelo Concierge (`/concierge/events`) | feito deste lado | o Unique precisa enviar cada mensagem do cliente para essa rota, assinada |
+| Triagem com modelo (Bedrock) | feito | acesso ao modelo na conta; permissão do endpoint ainda não validada |
+| Contexto por cliente (`context/clients/*.md`) | feito, com o básico | preencher canais do Slack e ids de empresa em `context/clients.json`, e o histórico real |
+| Sessão do PostHog na triagem e no painel | feito | host, id do projeto e chave pessoal de leitura |
+| Pausa para a pessoa e registro de cada decisão | feito | |
+| Aviso na thread de origem | feito para Slack | resposta no Concierge precisa de uma rota no Unique |
+| Painel real (`/`) | feito | hoje protegido por um token único; trocar por login antes de abrir para mais gente |
+| Pedir correção e receber o resultado | feito deste lado, desligado (`FixEnabled=false`) | o workflow que roda o agente e abre o PR fica no repositório do Unique e ainda não existe |
+| Histórico por módulo (aba do protótipo) | não feito | |
+
+### Contratos com o Unique
+
+- **Mensagem do Concierge:** `POST /concierge/events` com `{ conversationId, companyId, requesterName, requesterEmail?, text }` e o cabeçalho `x-workflow-signature` (HMAC-SHA256 do corpo com o segredo compartilhado).
+- **Resposta no Concierge:** o Workflow Auto chama `ConciergeReplyUrl` com `{ conversationId, text }`, assinado do mesmo jeito.
+- **Correção:** `repository_dispatch` com `event_type: workflow-auto-fix` e `client_payload { caseId, client, module, understood, callbackUrl }`. O workflow responde em `callbackUrl` com `{ caseId, prUrl?, checksPassed, summary }`, assinado. Só PR com checagens passando vira "resolvido".
 
 ## Custo
 
@@ -48,7 +55,7 @@ Tudo é cobrado por uso; parado, custa perto de zero.
 | API Gateway HTTP API | por requisição |
 | CloudWatch Logs | retenção de 14 dias |
 
-Sem NAT Gateway, sem VPC, sem banco ligado, sem contêiner rodando. O custo real da POC vai ser o das chamadas de modelo, que ainda não existem aqui.
+Sem NAT Gateway, sem VPC, sem banco ligado, sem contêiner rodando. O custo real da POC é o da triagem: uma chamada de modelo por pedido (e outra a cada vez que alguém devolve o caso). O modelo padrão é o Claude Opus 5.5; para gastar menos, troque o parâmetro `ModelId` por `anthropic.claude-haiku-5-5`.
 
 ## Rodar
 
@@ -61,5 +68,9 @@ npm run typecheck
 ```
 
 ```bash
-npm run deploy -- --guided --parameter-overrides SlackSigningSecret=<segredo>
+npm test
+```
+
+```bash
+npm run deploy -- --guided --capabilities CAPABILITY_IAM --parameter-overrides PanelToken=<token>
 ```

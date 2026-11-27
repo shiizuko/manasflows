@@ -3,9 +3,20 @@ Transform: AWS::Serverless-2016-10-31
 Description: Workflow Auto POC. Everything is pay-per-use; nothing runs while idle.
 
 Parameters:
-  SlackSigningSecret:
-    Type: String
-    NoEcho: true
+  PanelToken: { Type: String, NoEcho: true }
+  SlackSigningSecret: { Type: String, NoEcho: true, Default: "" }
+  SlackBotToken: { Type: String, NoEcho: true, Default: "" }
+  ConciergeSecret: { Type: String, NoEcho: true, Default: "" }
+  ConciergeReplyUrl: { Type: String, Default: "" }
+  PosthogHost: { Type: String, Default: "" }
+  PosthogProjectId: { Type: String, Default: "" }
+  PosthogApiKey: { Type: String, NoEcho: true, Default: "" }
+  ModelId: { Type: String, Default: anthropic.claude-opus-5-5 }
+  ModelRegion: { Type: String, Default: us-east-1 }
+  FixEnabled: { Type: String, AllowedValues: ["true", "false"], Default: "false" }
+  FixRepo: { Type: String, Default: "" }
+  GithubDispatchToken: { Type: String, NoEcho: true, Default: "" }
+  FixCallbackSecret: { Type: String, NoEcho: true, Default: "" }
 
 Globals:
   Function:
@@ -37,36 +48,45 @@ Resources:
 
   Api:
     Type: AWS::Serverless::HttpApi
+    Properties:
+      Auth:
+        Authorizers:
+          Panel:
+            FunctionArn: !GetAtt Authorizer.Arn
+            AuthorizerPayloadFormatVersion: "2.0"
+            EnableSimpleResponses: true
+            EnableFunctionDefaultPermissions: true
+            Identity:
+              Headers: [Authorization]
+              ReauthorizeEvery: 0
 
-  Intake:
+  Authorizer:
     Type: AWS::Serverless::Function
     Properties:
-      Handler: intake.handler
+      Handler: authorizer.handler
       Environment:
         Variables:
-          SLACK_SIGNING_SECRET: !Ref SlackSigningSecret
-          STATE_MACHINE_ARN: !Ref Flow
-      Policies:
-        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
-        - StepFunctionsExecutionPolicy: { StateMachineName: !GetAtt Flow.Name }
+          PANEL_TOKEN: !Ref PanelToken
+
+  Panel:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: panel.handler
       Events:
-        Slack:
+        Page:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: /slack/events, Method: POST }
+          Properties: { ApiId: !Ref Api, Path: /, Method: GET }
 
-  Triage:
+  CasesList:
     Type: AWS::Serverless::Function
     Properties:
-      Handler: triage.handler
+      Handler: cases.handler
       Policies:
-        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
-
-  WaitHuman:
-    Type: AWS::Serverless::Function
-    Properties:
-      Handler: wait-human.handler
-      Policies:
-        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+        - DynamoDBReadPolicy: { TableName: !Ref Cases }
+      Events:
+        List:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: /cases, Method: GET, Auth: { Authorizer: Panel } }
 
   Decide:
     Type: AWS::Serverless::Function
@@ -75,13 +95,115 @@ Resources:
       Policies:
         - DynamoDBCrudPolicy: { TableName: !Ref Cases }
         - Statement:
-            - Effect: Allow
-              Action: [states:SendTaskSuccess, states:SendTaskFailure]
-              Resource: "*"
+            - { Effect: Allow, Action: states:SendTaskSuccess, Resource: "*" }
       Events:
         Decision:
           Type: HttpApi
-          Properties: { ApiId: !Ref Api, Path: "/cases/{id}/decision", Method: POST, Auth: { Authorizer: AWS_IAM } }
+          Properties: { ApiId: !Ref Api, Path: "/cases/{id}/decision", Method: POST, Auth: { Authorizer: Panel } }
+
+  Slack:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: slack.handler
+      Environment:
+        Variables:
+          SLACK_SIGNING_SECRET: !Ref SlackSigningSecret
+          STATE_MACHINE_ARN: !Ref Flow
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+        - StepFunctionsExecutionPolicy: { StateMachineName: !GetAtt Flow.Name }
+        - Statement:
+            - { Effect: Allow, Action: states:SendTaskSuccess, Resource: "*" }
+      Events:
+        Events:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: /slack/events, Method: POST }
+
+  Concierge:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: concierge.handler
+      Environment:
+        Variables:
+          CONCIERGE_SECRET: !Ref ConciergeSecret
+          STATE_MACHINE_ARN: !Ref Flow
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+        - StepFunctionsExecutionPolicy: { StateMachineName: !GetAtt Flow.Name }
+        - Statement:
+            - { Effect: Allow, Action: states:SendTaskSuccess, Resource: "*" }
+      Events:
+        Events:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: /concierge/events, Method: POST }
+
+  FixResult:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: fix-result.handler
+      Environment:
+        Variables:
+          FIX_CALLBACK_SECRET: !Ref FixCallbackSecret
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+        - Statement:
+            - { Effect: Allow, Action: states:SendTaskSuccess, Resource: "*" }
+      Events:
+        Result:
+          Type: HttpApi
+          Properties: { ApiId: !Ref Api, Path: /fix/result, Method: POST }
+
+  Triage:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: triage.handler
+      Timeout: 120
+      MemorySize: 512
+      Environment:
+        Variables:
+          MODEL_ID: !Ref ModelId
+          MODEL_REGION: !Ref ModelRegion
+          FIX_ENABLED: !Ref FixEnabled
+          POSTHOG_HOST: !Ref PosthogHost
+          POSTHOG_PROJECT_ID: !Ref PosthogProjectId
+          POSTHOG_API_KEY: !Ref PosthogApiKey
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+        - Statement:
+            - Effect: Allow
+              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream, "bedrock-mantle:*"]
+              Resource: "*"
+
+  WaitHuman:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: wait-human.handler
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+
+  Notify:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: notify.handler
+      Environment:
+        Variables:
+          SLACK_BOT_TOKEN: !Ref SlackBotToken
+          CONCIERGE_SECRET: !Ref ConciergeSecret
+          CONCIERGE_REPLY_URL: !Ref ConciergeReplyUrl
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+
+  DispatchFix:
+    Type: AWS::Serverless::Function
+    Properties:
+      Handler: dispatch-fix.handler
+      Environment:
+        Variables:
+          FIX_REPO: !Ref FixRepo
+          GITHUB_DISPATCH_TOKEN: !Ref GithubDispatchToken
+          FIX_CALLBACK_URL: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/fix/result"
+      Policies:
+        - DynamoDBCrudPolicy: { TableName: !Ref Cases }
 
   Flow:
     Type: AWS::Serverless::StateMachine
@@ -90,37 +212,71 @@ Resources:
       Policies:
         - LambdaInvokePolicy: { FunctionName: !Ref Triage }
         - LambdaInvokePolicy: { FunctionName: !Ref WaitHuman }
+        - LambdaInvokePolicy: { FunctionName: !Ref Notify }
+        - LambdaInvokePolicy: { FunctionName: !Ref DispatchFix }
       Definition:
         StartAt: Triage
         States:
           Triage:
             Type: Task
             Resource: !GetAtt Triage.Arn
-            Next: NeedsHuman
-          NeedsHuman:
+            Retry:
+              - { ErrorEquals: [States.TaskFailed], IntervalSeconds: 5, MaxAttempts: 2, BackoffRate: 2 }
+            Next: CanFix
+          CanFix:
             Type: Choice
             Choices:
-              - Variable: $.verdict
-                StringEquals: resolvido
-                Next: WaitDeployApproval
+              - { Variable: $.canFix, BooleanEquals: true, Next: TryFix }
             Default: WaitDecision
+          TryFix:
+            Type: Task
+            Resource: arn:aws:states:::lambda:invoke.waitForTaskToken
+            Parameters:
+              FunctionName: !Ref DispatchFix
+              Payload: { "caseId.$": "$.caseId", "taskToken.$": "$$.Task.Token" }
+            TimeoutSeconds: 3600
+            ResultPath: null
+            Catch:
+              - { ErrorEquals: [States.ALL], ResultPath: $.fixError, Next: WaitDecision }
+            Next: WaitDecision
           WaitDecision:
             Type: Task
             Resource: arn:aws:states:::lambda:invoke.waitForTaskToken
             Parameters:
               FunctionName: !Ref WaitHuman
               Payload: { "caseId.$": "$.caseId", "taskToken.$": "$$.Task.Token" }
-            TimeoutSeconds: 1209600
-            End: true
-          WaitDeployApproval:
+            TimeoutSeconds: 2592000
+            Next: Route
+          Route:
+            Type: Choice
+            Choices:
+              - { Variable: $.action, StringEquals: devolver, Next: Triage }
+              - { Variable: $.action, StringEquals: reabrir, Next: Triage }
+              - { Variable: $.action, StringEquals: perguntar, Next: Notify }
+              - { Variable: $.action, StringEquals: enviar, Next: Notify }
+              - { Variable: $.action, StringEquals: avisar, Next: Notify }
+              - { Variable: $.action, StringEquals: autorizar_deploy, Next: WaitDecision }
+            Default: Done
+          Notify:
             Type: Task
-            Resource: arn:aws:states:::lambda:invoke.waitForTaskToken
-            Parameters:
-              FunctionName: !Ref WaitHuman
-              Payload: { "caseId.$": "$.caseId", "taskToken.$": "$$.Task.Token" }
-            TimeoutSeconds: 1209600
-            End: true
+            Resource: !GetAtt Notify.Arn
+            Retry:
+              - { ErrorEquals: [States.TaskFailed], IntervalSeconds: 5, MaxAttempts: 2, BackoffRate: 2 }
+            Catch:
+              - { ErrorEquals: [States.ALL], ResultPath: $.notifyError, Next: WaitDecision }
+            Next: AfterNotify
+          AfterNotify:
+            Type: Choice
+            Choices:
+              - { Variable: $.action, StringEquals: perguntar, Next: WaitDecision }
+            Default: Done
+          Done:
+            Type: Succeed
 
 Outputs:
+  PanelUrl:
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/"
   SlackEventsUrl:
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/slack/events"
+  ConciergeEventsUrl:
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/concierge/events"

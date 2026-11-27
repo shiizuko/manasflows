@@ -1,23 +1,35 @@
-import { SendTaskSuccessCommand, SFNClient } from "@aws-sdk/client-sfn";
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
+import { z } from "zod";
+import { resume } from "../lib/flow.js";
 import { getCase, patchCase } from "../lib/store.js";
-import type { Decision } from "../lib/types.js";
+import type { RequestCase } from "../lib/types.js";
 
-const sfn = new SFNClient({});
-const ACTIONS: Decision["action"][] = ["devolver", "perguntar", "assumir", "enviar", "encerrar", "autorizar_deploy", "avisar", "reabrir"];
+const Body = z.object({
+  action: z.enum(["devolver", "perguntar", "assumir", "enviar", "encerrar", "autorizar_deploy", "avisar", "reabrir"]),
+  by: z.string().min(1),
+  note: z.string().optional(),
+});
+const NEEDS_NOTE = new Set(["devolver", "perguntar", "enviar", "avisar"]);
 
 /** Called by the painel resolutivo. Records who decided what, then resumes the paused execution. */
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   const id = event.pathParameters?.id;
-  const body = JSON.parse(event.body ?? "{}") as { action?: Decision["action"]; by?: string; note?: string };
-  if (!id || !body.action || !ACTIONS.includes(body.action) || !body.by) return { statusCode: 400, body: "id, action and by are required" };
+  const parsed = Body.safeParse(JSON.parse(event.body ?? "{}"));
+  if (!id || !parsed.success) return { statusCode: 400, body: "action and by are required" };
+  const { action, by, note } = parsed.data;
+  if (NEEDS_NOTE.has(action) && !note?.trim()) return { statusCode: 400, body: "this action needs a note" };
 
   const c = await getCase(id);
   if (!c) return { statusCode: 404, body: "case not found" };
   if (!c.taskToken) return { statusCode: 409, body: "case is not waiting for a decision" };
+  if (action === "autorizar_deploy" && c.deploy !== "staging") return { statusCode: 409, body: "nothing in staging to authorize" };
+  if (action === "avisar" && c.deploy !== "prod") return { statusCode: 409, body: "notify only after production" };
 
-  const decision: Decision = { at: new Date().toISOString(), by: body.by, action: body.action, note: body.note };
-  await patchCase(id, { taskToken: "" }, decision);
-  await sfn.send(new SendTaskSuccessCommand({ taskToken: c.taskToken, output: JSON.stringify({ caseId: id, decision }) }));
+  const patch: Partial<RequestCase> = {};
+  if (action === "autorizar_deploy") patch.deploy = "prod";
+  if (action === "assumir" || action === "encerrar") patch.status = "fechado";
+  if (action === "reabrir") Object.assign(patch, { verdict: "duvida", deploy: undefined, status: "aberto" });
+  await patchCase(id, patch, { decision: { at: new Date().toISOString(), by, action, note }, note: action === "devolver" || action === "reabrir" ? note : undefined });
+  await resume(c, action, note);
   return { statusCode: 200, body: JSON.stringify({ ok: true }) };
 }

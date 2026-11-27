@@ -1,0 +1,54 @@
+import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
+import { clientFromSlackChannel } from "../lib/context.js";
+import { openOrResume } from "../lib/flow.js";
+import { caseId, hmacHex, safeEqual } from "../lib/ids.js";
+import { getCase } from "../lib/store.js";
+
+interface SlackEvent {
+  type: string;
+  text?: string;
+  user?: string;
+  channel?: string;
+  ts?: string;
+  thread_ts?: string;
+  bot_id?: string;
+  subtype?: string;
+}
+
+/** Slack signs every request; anything unsigned or older than 5 minutes is dropped. */
+function validSignature(event: APIGatewayProxyEventV2, body: string): boolean {
+  const secret = process.env.SLACK_SIGNING_SECRET;
+  const ts = event.headers["x-slack-request-timestamp"];
+  const sig = event.headers["x-slack-signature"];
+  if (!secret || !ts || !sig) return false;
+  if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
+  return safeEqual(`v0=${hmacHex(secret, `v0:${ts}:${body}`)}`, sig);
+}
+
+export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
+  const body = event.isBase64Encoded ? Buffer.from(event.body ?? "", "base64").toString() : (event.body ?? "");
+  if (!validSignature(event, body)) return { statusCode: 401, body: "invalid signature" };
+
+  const payload = JSON.parse(body) as { type: string; challenge?: string; event?: SlackEvent };
+  if (payload.type === "url_verification") return { statusCode: 200, body: payload.challenge ?? "" };
+
+  const e = payload.event;
+  if (!e || e.bot_id || e.subtype || !e.text || !e.channel || !e.ts) return { statusCode: 200, body: "ignored" };
+  // A mention opens a case; a plain thread reply only matters to a case that is waiting for it.
+  const opens = e.type === "app_mention";
+  const follows = e.type === "message" && Boolean(e.thread_ts);
+  if (!opens && !follows) return { statusCode: 200, body: "ignored" };
+  if (follows && !opens) {
+    const known = await getCase(caseId("slack", `${e.channel}:${e.thread_ts}`));
+    if (!known) return { statusCode: 200, body: "ignored" };
+  }
+
+  const result = await openOrResume({
+    source: "slack",
+    originRef: `${e.channel}:${e.thread_ts ?? e.ts}`,
+    client: clientFromSlackChannel(e.channel),
+    requester: e.user ?? "desconhecido",
+    message: e.text,
+  });
+  return { statusCode: 200, body: result };
+}
