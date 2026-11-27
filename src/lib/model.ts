@@ -1,4 +1,4 @@
-import { AnthropicBedrockMantle } from "@anthropic-ai/bedrock-sdk";
+import { AnthropicBedrock } from "@anthropic-ai/bedrock-sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
 import type { RequestCase, SessionEvidence } from "./types.js";
@@ -33,7 +33,9 @@ Preencha:
 - reason: por que essa categoria, citando a evidência ou a decisão anterior.
 - suggestedReply: mensagem curta em português para quem pediu. Em ambiguo, uma pergunta objetiva; em ja_existe, o caminho; nos demais, uma confirmação de recebimento.`;
 
-let client: AnthropicBedrockMantle | undefined;
+// The Mantle endpoint does not serve these models on this account (404 / 403 on 2026-11-27),
+// so this uses bedrock-runtime with the cross-region inference profiles the account lists.
+let client: AnthropicBedrock | undefined;
 
 export function buildUserPrompt(c: RequestCase, context: string, session?: SessionEvidence, first?: Triage): string {
   const parts = [
@@ -55,9 +57,9 @@ export function buildUserPrompt(c: RequestCase, context: string, session?: Sessi
 
 export type Tier = "fast" | "mid" | "strong";
 const MODELS: Record<Tier, () => string> = {
-  fast: () => process.env.MODEL_FAST ?? "anthropic.claude-haiku-5-5",
-  mid: () => process.env.MODEL_MID ?? "anthropic.claude-sonnet-5-5",
-  strong: () => process.env.MODEL_STRONG ?? "anthropic.claude-opus-5-5",
+  fast: () => process.env.MODEL_FAST ?? "us.anthropic.claude-haiku-5-5",
+  mid: () => process.env.MODEL_MID ?? "us.anthropic.claude-sonnet-5-5",
+  strong: () => process.env.MODEL_STRONG ?? "us.anthropic.claude-opus-5-5",
 };
 const EFFORT: Record<Tier, "low" | "medium"> = { fast: "low", mid: "medium", strong: "medium" };
 
@@ -94,11 +96,12 @@ export async function triage(c: RequestCase, context: string, session?: SessionE
 
 /** Returns undefined when the model declines or the output does not parse: the caller sends the case to a person. */
 async function run(model: string, effort: "low" | "medium", c: RequestCase, context: string, session?: SessionEvidence, first?: Triage): Promise<Triage | undefined> {
-  client ??= new AnthropicBedrockMantle({ awsRegion: process.env.MODEL_REGION ?? "us-east-1" });
+  client ??= new AnthropicBedrock({ awsRegion: process.env.MODEL_REGION ?? "us-east-1" });
   const response = await client.messages.parse({
     model,
     max_tokens: 4000,
-    output_config: { effort, format: zodOutputFormat(TriageSchema) },
+    // Haiku 4.5 rejects the effort parameter; every later model accepts it.
+    output_config: { ...(model.includes("haiku-4-5") ? {} : { effort }), format: zodOutputFormat(TriageSchema) },
     system: SYSTEM,
     messages: [{ role: "user", content: buildUserPrompt(c, context, session, first) }],
   });

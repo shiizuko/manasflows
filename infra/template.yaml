@@ -6,12 +6,16 @@ Parameters:
   ConciergeReplyUrl: { Type: String, Default: "" }
   PosthogHost: { Type: String, Default: "" }
   PosthogProjectId: { Type: String, Default: "" }
-  ModelFast: { Type: String, Default: anthropic.claude-haiku-5-5 }
-  ModelMid: { Type: String, Default: anthropic.claude-sonnet-5-5 }
-  ModelStrong: { Type: String, Default: anthropic.claude-opus-5-5 }
+  # The account has no access to the Claude 5 models on Bedrock yet (403 on 2026-11-27); these are
+  # the newest ones it can call. Switch to us.anthropic.claude-{haiku,sonnet,opus}-5-5 once enabled.
+  ModelFast: { Type: String, Default: "us.anthropic.claude-haiku-4-5-20251001-v1:0" }
+  ModelMid: { Type: String, Default: us.anthropic.claude-sonnet-4-6 }
+  ModelStrong: { Type: String, Default: us.anthropic.claude-opus-4-6-v1 }
   ModelRegion: { Type: String, Default: us-east-1 }
   FixEnabled: { Type: String, AllowedValues: ["true", "false"], Default: "false" }
   FixRepo: { Type: String, Default: "" }
+  # Set to the FixResultUrl output after the first deploy; referencing the API directly would be a dependency loop.
+  FixCallbackUrl: { Type: String, Default: "" }
 
 Globals:
   Function:
@@ -203,7 +207,7 @@ Resources:
       Environment:
         Variables:
           FIX_REPO: !Ref FixRepo
-          FIX_CALLBACK_URL: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/fix/result"
+          FIX_CALLBACK_URL: !Ref FixCallbackUrl
       Policies:
         - !Ref ReadSecrets
         - DynamoDBCrudPolicy: { TableName: !Ref Cases }
@@ -281,5 +285,7 @@ Outputs:
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/"
   SlackEventsUrl:
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/slack/events"
+  FixResultUrl:
+    Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/fix/result"
   ConciergeEventsUrl:
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/concierge/events"

@@ -22,7 +22,9 @@ Agente que lê pedidos do Slack e do Concierge, resolve o que tem certeza e mand
 
 ## O que existe hoje
 
-Nada foi publicado na AWS ainda. O código compila, os testes passam e o template passa no cfn-lint, mas nenhuma parte foi testada contra Slack, Bedrock, PostHog ou GitHub de verdade.
+Publicado na AWS (stack `workflow-auto`, us-east-1). A triagem foi testada de ponta a ponta com um pedido de exemplo. Slack, Concierge, PostHog e a correção por PR ainda não foram testados com os serviços reais.
+
+Os segredos ficam no Parameter Store, em `/workflow-auto/<nome>` (SecureString): `panel-token`, `slack-signing-secret`, `slack-bot-token`, `posthog-api-key`, `concierge-secret`, `github-dispatch-token`, `fix-callback-secret`. O valor `unset` conta como não configurado.
 
 | Parte | Estado | Falta para funcionar |
 | --- | --- | --- |
@@ -59,12 +61,14 @@ Sem NAT Gateway, sem VPC, sem banco ligado, sem contêiner rodando. O custo real
 
 | Situação | Modelo |
 | --- | --- |
-| Todo pedido, primeira leitura | Claude Haiku 5.5 |
-| O Haiku marcou como complexo, ou não respondeu | Claude Sonnet 5.5 |
-| Uma pessoa devolveu o caso com contexto novo | Claude Sonnet 5.5 direto |
-| Qualquer modelo classificou como bug claro (pode autorizar ação) | Claude Opus 5.5 confirma |
+| Todo pedido, primeira leitura | rápido (`ModelFast`) |
+| O rápido marcou como complexo, ou não respondeu | intermediário (`ModelMid`) |
+| Uma pessoa devolveu o caso com contexto novo | intermediário direto |
+| Qualquer modelo classificou como bug claro (pode autorizar ação) | forte (`ModelStrong`) confirma |
 
-Cada modelo recebe a leitura do anterior (módulo, categoria, entendimento e motivo) como ponto de partida, com a instrução de conferir e discordar se a evidência não sustentar. O modelo final fica em `triageModel` e a categoria da primeira leitura em `firstPassKind`, para medir quanto eles discordam. Os três são parâmetros: `ModelFast`, `ModelMid` e `ModelStrong`.
+A conta AWS ainda não tem acesso aos modelos Claude 5 no Bedrock (403 em 27/11/2026). Por isso os padrões são os mais novos que ela consegue chamar: Haiku 4.5, Sonnet 4.6 e Opus 4.6. Quando o acesso for liberado, troque para `us.anthropic.claude-haiku-5-5`, `-sonnet-5-5` e `-opus-5-5`.
+
+Cada modelo recebe a leitura do anterior (módulo, categoria, entendimento e motivo) como ponto de partida, com a instrução de conferir e discordar se a evidência não sustentar. O modelo final fica em `triageModel` e a categoria da primeira leitura em `firstPassKind`, para medir quanto eles discordam. 
 
 ## Rodar
 
