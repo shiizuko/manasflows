@@ -18,12 +18,14 @@ interface SlackEvent {
 
 /** Slack signs every request; anything unsigned or older than 5 minutes is dropped. */
 async function validSignature(event: APIGatewayProxyEventV2, body: string): Promise<boolean> {
-  const key = await secret("slack-signing-secret");
   const ts = event.headers["x-slack-request-timestamp"];
   const sig = event.headers["x-slack-signature"];
-  if (!key || !ts || !sig) return false;
+  if (!ts || !sig) return false;
   if (Math.abs(Date.now() / 1000 - Number(ts)) > 300) return false;
-  return safeEqual(`v0=${hmacHex(key, `v0:${ts}:${body}`)}`, sig);
+  const matches = (key: string | undefined) => Boolean(key) && safeEqual(`v0=${hmacHex(key as string, `v0:${ts}:${body}`)}`, sig);
+  if (matches(await secret("slack-signing-secret"))) return true;
+  // The secret may have just been changed: read it again before refusing.
+  return matches(await secret("slack-signing-secret", { fresh: true }));
 }
 
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
