@@ -1,6 +1,7 @@
 import { AnthropicBedrock } from "@anthropic-ai/bedrock-sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import type { ModuleDoc } from "./knowledge.js";
 import type { RequestCase, SessionEvidence } from "./types.js";
 
 export const TriageSchema = z.object({
@@ -21,6 +22,8 @@ Classifique o pedido em exatamente uma categoria:
 - duvida: você entendeu, mas não tem como garantir que agir é seguro (regra de negócio, permissão, decisão do cliente, falta de dado).
 Na dúvida entre categorias, escolha a que NÃO autoriza ação automática. Errar para "duvida" é barato; errar para "bug_claro" é caro.
 
+Se houver um bloco <como_o_modulo_funciona>, ele é a documentação interna do módulo apontado pela primeira leitura. Use para decidir se o pedido já existe, se é comportamento esperado ou se é defeito, e cite o trecho que sustenta a decisão. Se a documentação não cobre o ponto, diga isso em vez de supor.
+
 Se houver um bloco <primeira_leitura>, ele é a leitura de um modelo mais rápido e mais barato que já olhou este pedido. Use como ponto de partida para ir direto ao que importa, mas confira contra o pedido e o contexto: você pode e deve discordar quando a evidência não sustenta a leitura.
 
 O bloco <pedido> traz todas as mensagens do mesmo pedido, em ordem. Leia como um relato só: mensagens seguintes costumam completar ou corrigir as anteriores.
@@ -29,7 +32,7 @@ Use o contexto do cliente para saber o que é sob medida e o que já foi decidid
 
 Preencha:
 - complexity: "simples" quando o pedido é direto e não toca regra de negócio, permissão, módulo sob medida nem decisão anterior do cliente; "complexa" em qualquer outro caso.
-- module: módulo do produto afetado (ex.: Pesquisa, Ciclo de performance, Carreira, Jornada, Rituais, Pessoas), ou "desconhecido".
+- module: o identificador do módulo afetado, copiado exatamente da lista em <modulos>, ou "desconhecido" se nenhum servir ou a lista não vier.
 - understood: o que você entendeu, em uma ou duas frases.
 - reason: por que essa categoria, citando a evidência ou a decisão anterior.
 - suggestedReply: mensagem curta em português para quem pediu. Em ambiguo, uma pergunta objetiva; em ja_existe, o caminho; nos demais, uma confirmação de recebimento.`;
@@ -38,7 +41,12 @@ Preencha:
 // so this uses bedrock-runtime with the cross-region inference profiles the account lists.
 let client: AnthropicBedrock | undefined;
 
-export function buildUserPrompt(c: RequestCase, context: string, session?: SessionEvidence, first?: Triage): string {
+export interface Knowledge {
+  index: ModuleDoc[];
+  doc?: ModuleDoc;
+}
+
+export function buildUserPrompt(c: RequestCase, context: string, session?: SessionEvidence, first?: Triage, knowledge?: Knowledge): string {
   const parts = [
     `<cliente>${c.client}</cliente>`,
     `<contexto_do_cliente>\n${context || "sem contexto registrado"}\n</contexto_do_cliente>`,
@@ -46,6 +54,8 @@ export function buildUserPrompt(c: RequestCase, context: string, session?: Sessi
       ? `<sessao_posthog>\ninício: ${session.start}\nfim: ${session.end}\npáginas: ${session.paths.join(" → ")}\nrage clicks: ${session.rageclicks}\nerros capturados: ${session.exceptions}\n</sessao_posthog>`
       : "<sessao_posthog>indisponível</sessao_posthog>",
   ];
+  if (knowledge?.index.length) parts.push(`<modulos>\n${knowledge.index.map((m) => `${m.slug}: ${m.summary}`).join("\n")}\n</modulos>`);
+  if (knowledge?.doc) parts.push(`<como_o_modulo_funciona modulo="${knowledge.doc.slug}">\n${knowledge.doc.text}\n</como_o_modulo_funciona>`);
   if (c.humanNotes?.length) parts.push(`<notas_do_time>\n${c.humanNotes.join("\n")}\n</notas_do_time>`);
   if (first) {
     parts.push(
@@ -71,18 +81,19 @@ const EFFORT: Record<Tier, "low" | "medium"> = { fast: "low", mid: "medium", str
  * Which tier reads the case next, or undefined when the current answer stands.
  * An answer stands only when a mistake is cheap (the case goes to a person anyway). Anything that
  * could authorize an action is confirmed by the strong model; what is merely complex goes to the
- * middle one.
+ * middle one. "Já existe" from the fast model is a guess, since it has not read how the module
+ * works, so the middle model checks it against the module's documentation.
  */
 export function nextTier(current: Tier, result: Triage | undefined): Tier | undefined {
   if (current === "strong") return undefined;
   if (result?.kind === "bug_claro") return "strong";
   if (!result) return current === "fast" ? "mid" : "strong";
-  if (current === "fast" && result.complexity === "complexa") return "mid";
+  if (current === "fast" && (result.complexity === "complexa" || result.kind === "ja_existe")) return "mid";
   return undefined;
 }
 
 /** Each tier gets the previous tier's reading. A case a person sent back skips the fast tier. */
-export async function triage(c: RequestCase, context: string, session?: SessionEvidence): Promise<{ result?: Triage; model: string; first?: Triage }> {
+export async function triage(c: RequestCase, context: string, session?: SessionEvidence, index: ModuleDoc[] = []): Promise<{ result?: Triage; model: string; first?: Triage }> {
   let tier: Tier | undefined = c.humanNotes?.length ? "mid" : "fast";
   let result: Triage | undefined;
   let previous: Triage | undefined;
@@ -91,7 +102,10 @@ export async function triage(c: RequestCase, context: string, session?: SessionE
   while (tier) {
     model = MODELS[tier]();
     previous = result ?? previous;
-    result = await run(model, EFFORT[tier], c, context, session, previous);
+    // Only the tiers after the first reading get the module's documentation: it is the first
+    // reading that says which module to load.
+    const doc = previous ? index.find((m) => m.slug === previous?.module) : undefined;
+    result = await run(model, EFFORT[tier], c, context, session, previous, { index, doc });
     first ??= result;
     tier = nextTier(tier, result);
   }
@@ -99,7 +113,7 @@ export async function triage(c: RequestCase, context: string, session?: SessionE
 }
 
 /** Returns undefined when the model declines or the output does not parse: the caller sends the case to a person. */
-async function run(model: string, effort: "low" | "medium", c: RequestCase, context: string, session?: SessionEvidence, first?: Triage): Promise<Triage | undefined> {
+async function run(model: string, effort: "low" | "medium", c: RequestCase, context: string, session?: SessionEvidence, first?: Triage, knowledge?: Knowledge): Promise<Triage | undefined> {
   client ??= new AnthropicBedrock({ awsRegion: process.env.MODEL_REGION ?? "us-east-1" });
   const response = await client.messages.parse({
     model,
@@ -107,7 +121,7 @@ async function run(model: string, effort: "low" | "medium", c: RequestCase, cont
     // Haiku 4.5 rejects the effort parameter; every later model accepts it.
     output_config: { ...(model.includes("haiku-4-5") ? {} : { effort }), format: zodOutputFormat(TriageSchema) },
     system: SYSTEM,
-    messages: [{ role: "user", content: buildUserPrompt(c, context, session, first) }],
+    messages: [{ role: "user", content: buildUserPrompt(c, context, session, first, knowledge) }],
   });
   if (response.stop_reason === "refusal") return undefined;
   return response.parsed_output ?? undefined;

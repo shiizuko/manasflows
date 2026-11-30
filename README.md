@@ -23,6 +23,22 @@ Uma thread do Slack ou uma conversa do Concierge é um pedido só. A primeira me
 - Mensagem num caso fechado: reabre o caso.
 - O mesmo evento entregue duas vezes (reenvio do Slack) não conta como mensagem nova.
 
+## Conhecimento por módulo
+
+O agente não tem acesso ao código do produto na triagem. O que ele tem é um pacote com a documentação interna de cada módulo (as skills `*-knowledge` do repositório do produto), guardado no S3 em `knowledge/knowledge.json`.
+
+- A primeira leitura recebe só a lista de módulos e aponta um.
+- As leituras seguintes recebem a documentação inteira desse módulo, para decidir se o pedido já existe, é comportamento esperado ou é defeito.
+- "Já existe" vindo da primeira leitura é palpite, então sempre sobe para a leitura com a documentação.
+
+Para atualizar o pacote:
+
+```bash
+node scripts/build-knowledge.mjs <caminho-do-unique> knowledge.json
+```
+
+Depois envie `knowledge.json` para `s3://<bucket>/knowledge/knowledge.json`. O pacote não é commitado aqui. O acesso ao código de verdade fica no workflow de correção do produto (Kipon-Co/Unique#6586).
+
 ## Regras de desenho
 
 - **A certeza vem de portões objetivos** (`Gates` em `src/lib/types.ts`), nunca da confiança que o modelo declara.

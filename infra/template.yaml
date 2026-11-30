@@ -12,6 +12,7 @@ Parameters:
   ModelMid: { Type: String, Default: us.anthropic.claude-sonnet-4-6 }
   ModelStrong: { Type: String, Default: us.anthropic.claude-opus-4-6-v1 }
   ModelRegion: { Type: String, Default: us-east-1 }
+  KnowledgeBucket: { Type: String, Default: "" }
   FixEnabled: { Type: String, AllowedValues: ["true", "false"], Default: "false" }
   FixRepo: { Type: String, Default: "" }
   # Set to the FixResultUrl output after the first deploy; referencing the API directly would be a dependency loop.
@@ -172,6 +173,7 @@ Resources:
           MODEL_STRONG: !Ref ModelStrong
           MODEL_REGION: !Ref ModelRegion
           FIX_ENABLED: !Ref FixEnabled
+          KNOWLEDGE_BUCKET: !Ref KnowledgeBucket
           CONCIERGE_REPLY_URL: !Ref ConciergeReplyUrl
           POSTHOG_HOST: !Ref PosthogHost
           POSTHOG_PROJECT_ID: !Ref PosthogProjectId
@@ -180,8 +182,11 @@ Resources:
         - DynamoDBCrudPolicy: { TableName: !Ref Cases }
         - Statement:
             - Effect: Allow
-              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream, "bedrock-mantle:*"]
+              Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream]
               Resource: "*"
+            - Effect: Allow
+              Action: s3:GetObject
+              Resource: !Sub "arn:aws:s3:::${KnowledgeBucket}/knowledge/*"
 
   WaitHuman:
     Type: AWS::Serverless::Function

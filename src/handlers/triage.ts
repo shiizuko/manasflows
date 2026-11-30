@@ -1,4 +1,5 @@
 import { clientContext } from "../lib/context.js";
+import { modules } from "../lib/knowledge.js";
 import { triage } from "../lib/model.js";
 import { lastSession } from "../lib/posthog.js";
 import { reply } from "../lib/notify.js";
@@ -20,7 +21,7 @@ export async function handler(input: { caseId: string }): Promise<{ caseId: stri
   }
 
   // A model failure must not strand the case: it goes to a person with the reason.
-  const outcome = await triage(c, clientContext(c.client), session).catch((err: unknown) => {
+  const outcome = await triage(c, clientContext(c.client), session, await modules()).catch((err: unknown) => {
     console.error("triage failed", err);
     return { result: undefined, model: "nenhum", first: undefined, error: err instanceof Error ? err.message : String(err) };
   });

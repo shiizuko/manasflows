@@ -57,7 +57,11 @@ describe("verifyTs", () => {
 
 describe("nextTier", () => {
   it("keeps the cheap answer for simple cases that go to a person anyway", () => {
-    for (const k of ["duvida", "ambiguo", "ja_existe"] as const) expect(nextTier("fast", t(k))).toBeUndefined();
+    for (const k of ["duvida", "ambiguo"] as const) expect(nextTier("fast", t(k))).toBeUndefined();
+  });
+  it("has the middle model check a cheap 'já existe' against the module docs", () => {
+    expect(nextTier("fast", t("ja_existe"))).toBe("mid");
+    expect(nextTier("mid", t("ja_existe"))).toBeUndefined();
   });
   it("sends complex cases to the middle model, not the strong one", () => {
     expect(nextTier("fast", t("ambiguo", "complexa"))).toBe("mid");
@@ -87,6 +91,13 @@ describe("buildUserPrompt", () => {
     const p = buildUserPrompt(c, "ctx");
     expect(p).toContain('mensagens="2"');
     expect(p.indexOf("o botão não salva")).toBeLessThan(p.indexOf("é no celular, no passo 3"));
+  });
+  it("lists the modules for every tier and adds the module docs only when given", () => {
+    const index = [{ slug: "jornada", summary: "onboarding", text: "DOC DA JORNADA" }];
+    const firstPass = buildUserPrompt(c, "ctx", undefined, undefined, { index });
+    expect(firstPass).toContain("jornada: onboarding");
+    expect(firstPass).not.toContain("DOC DA JORNADA");
+    expect(buildUserPrompt(c, "ctx", undefined, t("ja_existe"), { index, doc: index[0] })).toContain("DOC DA JORNADA");
   });
   it("leaves it out on the first pass", () => {
     expect(buildUserPrompt(c, "ctx")).not.toContain("<primeira_leitura");
