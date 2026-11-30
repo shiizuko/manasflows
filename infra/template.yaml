@@ -13,6 +13,8 @@ Parameters:
   ModelStrong: { Type: String, Default: us.anthropic.claude-opus-4-6-v1 }
   ModelRegion: { Type: String, Default: us-east-1 }
   KnowledgeBucket: { Type: String, Default: "" }
+  # Repository whose main branch may refresh the knowledge bundle (owner/name, exact casing).
+  KnowledgeRepo: { Type: String, Default: Kipon-Co/Unique }
   FixEnabled: { Type: String, AllowedValues: ["true", "false"], Default: "false" }
   FixRepo: { Type: String, Default: "" }
   # Set to the FixResultUrl output after the first deploy; referencing the API directly would be a dependency loop.
@@ -46,6 +48,38 @@ Resources:
           - Effect: Allow
             Action: ssm:GetParameter
             Resource: !Sub "arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/workflow-auto/*"
+
+  # The product repository refreshes the knowledge bundle from GitHub Actions with no stored
+  # secret: it assumes this role through OIDC. Only its main branch is trusted, and the role can
+  # write that one object and nothing else.
+  GithubOidc:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  KnowledgeSyncRole:
+    Type: AWS::IAM::Role
+    Properties:
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GithubOidc }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                "token.actions.githubusercontent.com:aud": sts.amazonaws.com
+                "token.actions.githubusercontent.com:sub": !Sub "repo:${KnowledgeRepo}:ref:refs/heads/main"
+      Policies:
+        - PolicyName: put-knowledge-bundle
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub "arn:aws:s3:::${KnowledgeBucket}/knowledge/knowledge.json"
 
   Cases:
     Type: AWS::DynamoDB::Table
@@ -292,6 +326,8 @@ Resources:
             Type: Succeed
 
 Outputs:
+  KnowledgeSyncRoleArn:
+    Value: !GetAtt KnowledgeSyncRole.Arn
   PanelUrl:
     Value: !Sub "https://${Api}.execute-api.${AWS::Region}.amazonaws.com/"
   SlackEventsUrl:

@@ -31,7 +31,9 @@ O agente não tem acesso ao código do produto na triagem. O que ele tem é um p
 - As leituras seguintes recebem a documentação inteira desse módulo, para decidir se o pedido já existe, é comportamento esperado ou é defeito.
 - "Já existe" vindo da primeira leitura é palpite, então sempre sobe para a leitura com a documentação.
 
-Para atualizar o pacote:
+A atualização é automática: um workflow no repositório do produto (`.github/workflows/workflow-auto-knowledge.yml`) monta e envia o pacote sempre que uma skill muda em `main`. Ele assume a role `KnowledgeSyncRole` por OIDC, sem segredo guardado; a role só confia na branch `main` daquele repositório e só escreve esse arquivo. A triagem relê o pacote a cada 10 minutos.
+
+Para atualizar na mão:
 
 ```bash
 node scripts/build-knowledge.mjs <caminho-do-unique> knowledge.json
