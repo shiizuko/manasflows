@@ -1,8 +1,11 @@
-import { hmacHex } from "./ids.js";
+import { signTs } from "./ids.js";
 import { secret } from "./secrets.js";
 import type { RequestCase } from "./types.js";
 
-/** Posts in the origin thread, so the answer stays anchored to the request. */
+/**
+ * Posts in the origin thread, so the answer stays anchored to the request. For the Concierge the
+ * product stores it as an internal note: in this phase nothing reaches the customer from here.
+ */
 export async function reply(c: RequestCase, text: string): Promise<void> {
   if (c.source === "slack") {
     const token = await secret("slack-bot-token");
@@ -22,9 +25,10 @@ export async function reply(c: RequestCase, text: string): Promise<void> {
   const key = await secret("concierge-secret");
   if (!url || !key) throw new Error("Concierge reply route is not configured");
   const payload = JSON.stringify({ conversationId: c.originRef, text });
+  const timestamp = String(Math.floor(Date.now() / 1000));
   const res = await fetch(url, {
     method: "POST",
-    headers: { "content-type": "application/json", "x-workflow-signature": hmacHex(key, payload) },
+    headers: { "content-type": "application/json", "x-workflow-timestamp": timestamp, "x-workflow-signature": signTs(key, timestamp, payload) },
     body: payload,
     signal: AbortSignal.timeout(10000),
   });

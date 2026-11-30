@@ -29,7 +29,8 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   if (action === "autorizar_deploy") patch.deploy = "prod";
   if (action === "assumir" || action === "encerrar") patch.status = "fechado";
   if (action === "reabrir") Object.assign(patch, { verdict: "duvida", deploy: undefined, status: "aberto" });
+  // Resume first: it claims the wait atomically, so a double click records and sends only once.
+  if (!(await resume(c, action, note))) return { statusCode: 409, body: "case is not waiting for a decision" };
   await patchCase(id, patch, { decision: { at: new Date().toISOString(), by, action, note }, note: action === "devolver" || action === "reabrir" ? note : undefined });
-  await resume(c, action, note);
   return { statusCode: 200, body: JSON.stringify({ ok: true }) };
 }

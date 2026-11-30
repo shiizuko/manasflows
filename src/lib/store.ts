@@ -32,6 +32,37 @@ export async function listCases(): Promise<RequestCase[]> {
   return items.sort((a, b) => b.receivedAt.localeCompare(a.receivedAt));
 }
 
+export async function appendMessage(id: string, text: string): Promise<void> {
+  await db.send(
+    new UpdateCommand({
+      TableName: table,
+      Key: { pk: `CASE#${id}` },
+      UpdateExpression: "SET #m = list_append(if_not_exists(#m, :empty), :m)",
+      ExpressionAttributeNames: { "#m": "messages" },
+      ExpressionAttributeValues: { ":m": [{ at: new Date().toISOString(), text }], ":empty": [] },
+    }),
+  );
+}
+
+/** Takes the task token atomically: of two concurrent callers (a double click, a retry) only one gets true. */
+export async function claimToken(id: string, token: string): Promise<boolean> {
+  try {
+    await db.send(
+      new UpdateCommand({
+        TableName: table,
+        Key: { pk: `CASE#${id}` },
+        UpdateExpression: "SET taskToken = :none",
+        ConditionExpression: "taskToken = :t",
+        ExpressionAttributeValues: { ":none": "", ":t": token },
+      }),
+    );
+    return true;
+  } catch (err) {
+    if ((err as { name?: string }).name === "ConditionalCheckFailedException") return false;
+    throw err;
+  }
+}
+
 export async function patchCase(id: string, patch: Partial<RequestCase>, opts: { decision?: Decision; note?: string } = {}): Promise<void> {
   const names: Record<string, string> = {};
   const values: Record<string, unknown> = {};

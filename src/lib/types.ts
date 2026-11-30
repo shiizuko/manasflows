@@ -3,7 +3,7 @@ export type Source = "slack" | "concierge";
 /** Mirrors the columns of the painel resolutivo. */
 export type Verdict = "duvida" | "ambiguo" | "existe" | "resolvido";
 
-export type Action = "devolver" | "perguntar" | "assumir" | "enviar" | "encerrar" | "autorizar_deploy" | "avisar" | "reabrir";
+export type Action = "nova_mensagem" | "devolver" | "perguntar" | "assumir" | "enviar" | "encerrar" | "autorizar_deploy" | "avisar" | "reabrir";
 
 /** Objective gates. The agent only acts when all pass; self-reported confidence is never a gate. */
 export interface Gates {
@@ -40,8 +40,12 @@ export interface RequestCase {
   module?: string;
   requester: string;
   requesterEmail?: string;
-  /** Untrusted input: only ever sent to a model call that has no tools and no secrets. */
+  /** First message of the request. Untrusted input: only ever sent to a model call that has no tools and no secrets. */
   message: string;
+  /** Every message of the same request, in order. People often describe one problem over several messages. */
+  messages: { at: string; text: string }[];
+  /** What the paused execution is waiting for; a new message only interrupts a wait for a person. */
+  waitingFor?: "decisao" | "correcao";
   receivedAt: string;
   status: "aberto" | "aguardando_cliente" | "fechado";
   verdict?: Verdict;

@@ -460,7 +460,7 @@ function show(id) {
         <div class="actions"><button class="btn solid t-mono-bold" data-act="devolver">Devolver ao agente</button><button class="btn t-mono-bold" data-act="perguntar">Perguntar a quem pediu</button><button class="btn t-mono-bold" data-act="assumir">Assumo eu</button></div></div>`;
     } else {
       turn = `<div class="turn"><h3 class="t-h-sm">${c.verdict === "ambiguo" ? "Pergunte a quem pediu o que falta entender" : "Mostre a quem pediu onde isso já existe"}</h3>
-        <p class="t-p-mini muted">O agente escreveu a mensagem abaixo. Ajuste se quiser; ela vai junto do pedido.</p>
+        <p class="t-p-mini muted">${c.source === "concierge" ? "O agente escreveu a mensagem abaixo. Nesta fase ela entra como nota interna na conversa do Concierge; quem responde ao cliente é uma pessoa, pelo inbox." : "O agente escreveu a mensagem abaixo. Ajuste se quiser; ela vai junto do pedido."}</p>
         <textarea id="note">${esc(c.suggestedReply)}</textarea>
         <div class="actions"><button class="btn solid t-mono-bold" data-act="${c.verdict === "ambiguo" ? "perguntar" : "enviar"}">Enviar</button><button class="btn t-mono-bold" data-act="encerrar">Encerrar sem responder</button></div></div>`;
     }
@@ -469,7 +469,7 @@ function show(id) {
   p.innerHTML = `<div class="p-top"><span class="status t-mono-bold">${esc(c.verdict || "em triagem")}</span><span class="tag t-label">${esc(c.module || "sem módulo")}</span><button class="icon-btn close" id="x" aria-label="Fechar" title="Fechar">${ic("close", "ico-md")}</button></div>
     <div class="sec"><span class="meta t-mono"><span>${ic("company")}${esc(c.client)}</span><span>${ic("user")}${esc(c.requester)}</span><span>${ic("clock")}${when(c.receivedAt)}</span><span>${c.id}</span></span></div>
     ${c.lastError ? `<div class="sec"><p class="reason t-p-small" style="border-left-color:var(--red)">${esc(c.lastError)}</p></div>` : ""}
-    <div class="sec"><span class="t-label">O que pediram</span><div class="quote t-p-small">${esc(c.message)}</div></div>
+    <div class="sec"><span class="t-label">O que pediram${(c.messages || []).length > 1 ? ` · ${c.messages.length} mensagens` : ""}</span>${((c.messages || []).length ? c.messages : [{ text: c.message, at: c.receivedAt }]).map((m) => `<div class="quote t-p-small"><span class="t-mono muted">${when(m.at)}</span><br>${esc(m.text)}</div>`).join("")}</div>
     ${s ? `<div class="sec"><span class="t-label">${ic("analytics")}Última sessão no PostHog</span><div class="ph"><span class="t-mono">${esc(s.start)} – ${esc(s.end)}</span><ol class="path t-mono">${s.paths.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       <ul class="signals"><li class="t-p-small">${ic("click")}${s.rageclicks} rage clicks</li><li class="t-p-small">${ic("bug")}${s.exceptions} erros capturados</li></ul><a class="link t-mono-bold" href="${esc(s.replayUrl)}" target="_blank" rel="noopener">${ic("play")}Assistir gravação</a></div></div>` : ""}
     <div class="sec"><span class="t-label">O que entendeu <span class="agent">${ic("agent")}agente</span></span><p class="t-p-small">${esc(c.understood || "—")}</p></div>
@@ -484,10 +484,12 @@ function hide() { $("#panel").hidden = true; $("#overlay").hidden = true; curren
 $("#overlay").onclick = hide;
 async function decide(action) {
   const note = $("#note") ? $("#note").value.trim() : "";
+  // One click, one decision: a second click on a slow connection must not send twice.
+  $("#panel").querySelectorAll("[data-act]").forEach((b) => (b.disabled = true));
   try {
     await api(`cases/${current.id}/decision`, { method: "POST", body: JSON.stringify({ action, by: me, note: note || undefined }) });
     hide(); toast("Decisão registrada."); setTimeout(load, 1500);
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(e.message); $("#panel").querySelectorAll("[data-act]").forEach((b) => (b.disabled = false)); }
 }
 load(); setInterval(() => { if (!current) load(); }, 30000);
 </script>

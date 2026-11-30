@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { caseId, hmacHex, safeEqual } from "../src/lib/ids.js";
+import { caseId, hmacHex, safeEqual, signTs, verifyTs } from "../src/lib/ids.js";
 import { buildUserPrompt, nextTier } from "../src/lib/model.js";
 import { decide } from "../src/lib/verdict.js";
 
@@ -38,6 +38,23 @@ describe("ids", () => {
   });
 });
 
+describe("verifyTs", () => {
+  const now = () => String(Math.floor(Date.now() / 1000));
+  it("accepts a fresh signature and refuses a changed body or a wrong secret", () => {
+    const ts = now();
+    const sig = signTs("s", ts, "body");
+    expect(verifyTs("s", ts, sig, "body")).toBe(true);
+    expect(verifyTs("s", ts, sig, "other")).toBe(false);
+    expect(verifyTs("x", ts, sig, "body")).toBe(false);
+  });
+  it("refuses a signature older than five minutes, and missing parts", () => {
+    const old = String(Math.floor(Date.now() / 1000) - 600);
+    expect(verifyTs("s", old, signTs("s", old, "body"), "body")).toBe(false);
+    expect(verifyTs(undefined, now(), "x", "body")).toBe(false);
+    expect(verifyTs("s", undefined, undefined, "body")).toBe(false);
+  });
+});
+
 describe("nextTier", () => {
   it("keeps the cheap answer for simple cases that go to a person anyway", () => {
     for (const k of ["duvida", "ambiguo", "ja_existe"] as const) expect(nextTier("fast", t(k))).toBeUndefined();
@@ -59,12 +76,17 @@ describe("nextTier", () => {
 });
 
 describe("buildUserPrompt", () => {
-  const c = { pk: "CASE#1", id: "1", source: "slack" as const, originRef: "C:1", client: "Elo", requester: "u", message: "o botão não salva", receivedAt: "2026-11-27T10:00:00Z", status: "aberto" as const, decisions: [] };
+  const c = { pk: "CASE#1", id: "1", source: "slack" as const, originRef: "C:1", client: "Elo", requester: "u", message: "o botão não salva", messages: [{ at: "2026-11-27T10:00:00Z", text: "o botão não salva" }, { at: "2026-11-27T10:00:20Z", text: "é no celular, no passo 3" }], receivedAt: "2026-11-27T10:00:00Z", status: "aberto" as const, decisions: [] };
   it("hands the fast model's reading to the strong model", () => {
     const p = buildUserPrompt(c, "ctx", undefined, t("bug_claro", "complexa"));
     expect(p).toContain("<primeira_leitura");
     expect(p).toContain("categoria: bug_claro");
     expect(p.indexOf("<primeira_leitura")).toBeLessThan(p.indexOf("<pedido"));
+  });
+  it("gives the model every message of the request, in order", () => {
+    const p = buildUserPrompt(c, "ctx");
+    expect(p).toContain('mensagens="2"');
+    expect(p.indexOf("o botão não salva")).toBeLessThan(p.indexOf("é no celular, no passo 3"));
   });
   it("leaves it out on the first pass", () => {
     expect(buildUserPrompt(c, "ctx")).not.toContain("<primeira_leitura");

@@ -1,11 +1,12 @@
 import { clientContext } from "../lib/context.js";
 import { triage } from "../lib/model.js";
 import { lastSession } from "../lib/posthog.js";
+import { reply } from "../lib/notify.js";
 import { getCase, patchCase } from "../lib/store.js";
 import type { SessionEvidence } from "../lib/types.js";
 import { decide } from "../lib/verdict.js";
 
-export async function handler(input: { caseId: string }): Promise<{ caseId: string; canFix: boolean }> {
+export async function handler(input: { caseId: string }): Promise<{ caseId: string; canFix: boolean; stale: boolean }> {
   const c = await getCase(input.caseId);
   if (!c) throw new Error(`case ${input.caseId} not found`);
 
@@ -42,5 +43,13 @@ export async function handler(input: { caseId: string }): Promise<{ caseId: stri
     lastError: failure ? `Triagem falhou: ${failure.slice(0, 300)}` : "",
     suggestedReply: t?.suggestedReply,
   });
-  return { caseId: c.id, canFix: d.canFix };
+  // A message that arrived while the model was reading is not in this triage: read again.
+  const after = await getCase(c.id);
+  if ((after?.messages?.length ?? 0) > (c.messages?.length ?? 0)) return { caseId: c.id, canFix: false, stale: true };
+
+  if (c.source === "concierge" && t && process.env.CONCIERGE_REPLY_URL) {
+    const note = [`Entendi: ${t.understood}`, `Classificação: ${d.verdict} (${t.module})`, `Motivo: ${t.reason}`, `Resposta sugerida: ${t.suggestedReply}`].join("\n");
+    await reply(c, note).catch((err: unknown) => patchCase(c.id, { lastError: `Nota interna não entregue: ${err instanceof Error ? err.message : String(err)}`.slice(0, 300) }));
+  }
+  return { caseId: c.id, canFix: d.canFix, stale: false };
 }

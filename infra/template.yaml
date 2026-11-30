@@ -172,6 +172,7 @@ Resources:
           MODEL_STRONG: !Ref ModelStrong
           MODEL_REGION: !Ref ModelRegion
           FIX_ENABLED: !Ref FixEnabled
+          CONCIERGE_REPLY_URL: !Ref ConciergeReplyUrl
           POSTHOG_HOST: !Ref PosthogHost
           POSTHOG_PROJECT_ID: !Ref PosthogProjectId
       Policies:
@@ -222,8 +223,13 @@ Resources:
         - LambdaInvokePolicy: { FunctionName: !Ref Notify }
         - LambdaInvokePolicy: { FunctionName: !Ref DispatchFix }
       Definition:
-        StartAt: Triage
+        StartAt: Settle
         States:
+          # People often send one request over several messages: wait a little, then read them together.
+          Settle:
+            Type: Wait
+            Seconds: 45
+            Next: Triage
           Triage:
             Type: Task
             Resource: !GetAtt Triage.Arn
@@ -233,6 +239,7 @@ Resources:
           CanFix:
             Type: Choice
             Choices:
+              - { Variable: $.stale, BooleanEquals: true, Next: Settle }
               - { Variable: $.canFix, BooleanEquals: true, Next: TryFix }
             Default: WaitDecision
           TryFix:
@@ -257,6 +264,7 @@ Resources:
           Route:
             Type: Choice
             Choices:
+              - { Variable: $.action, StringEquals: nova_mensagem, Next: Settle }
               - { Variable: $.action, StringEquals: devolver, Next: Triage }
               - { Variable: $.action, StringEquals: reabrir, Next: Triage }
               - { Variable: $.action, StringEquals: perguntar, Next: Notify }

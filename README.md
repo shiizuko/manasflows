@@ -13,6 +13,16 @@ Agente que lê pedidos do Slack e do Concierge, resolve o que tem certeza e mand
 4. **Deploy.** Mesmo quando o agente resolve, produção só com autorização registrada (quem e quando).
 5. **Aviso.** A resposta vai na thread de origem, depois que a correção está em produção.
 
+## Um pedido, várias mensagens
+
+Uma thread do Slack ou uma conversa do Concierge é um pedido só. A primeira mensagem abre o caso; as seguintes entram no mesmo caso.
+
+- O fluxo espera 45 segundos antes de ler, para juntar mensagens enviadas em sequência.
+- Mensagem nova com o caso já no painel: o caso volta para a espera e é lido de novo, inteiro.
+- Mensagem que chega durante a leitura: a triagem percebe e lê de novo.
+- Mensagem num caso fechado: reabre o caso.
+- O mesmo evento entregue duas vezes (reenvio do Slack) não conta como mensagem nova.
+
 ## Regras de desenho
 
 - **A certeza vem de portões objetivos** (`Gates` em `src/lib/types.ts`), nunca da confiança que o modelo declara.
@@ -41,8 +51,8 @@ Os segredos ficam no Parameter Store, em `/workflow-auto/<nome>` (SecureString):
 
 ### Contratos com o Unique
 
-- **Mensagem do Concierge:** `POST /concierge/events` com `{ conversationId, companyId, requesterName, requesterEmail?, text }` e o cabeçalho `x-workflow-signature` (HMAC-SHA256 do corpo com o segredo compartilhado).
-- **Resposta no Concierge:** o Workflow Auto chama `ConciergeReplyUrl` com `{ conversationId, text }`, assinado do mesmo jeito.
+- **Mensagem do Concierge:** `POST /concierge/events` com `{ conversationId, companyId, requesterName, requesterEmail?, text }`. Cabeçalhos `x-workflow-timestamp` e `x-workflow-signature` (HMAC-SHA256 de `<timestamp>.<corpo>` com o segredo compartilhado; vale por 5 minutos). No Unique: PR Kipon-Co/Unique#6584.
+- **Nota no Concierge:** o Workflow Auto chama `ConciergeReplyUrl` com `{ conversationId, text }`, assinado do mesmo jeito. O Unique grava como nota interna: nesta fase nada chega ao cliente por aqui. Depois de cada triagem vai uma nota com o que o agente entendeu e a resposta sugerida.
 - **Correção:** `repository_dispatch` com `event_type: workflow-auto-fix` e `client_payload { caseId, client, module, understood, callbackUrl }`. O workflow responde em `callbackUrl` com `{ caseId, prUrl?, checksPassed, summary }`, assinado. Só PR com checagens passando vira "resolvido".
 
 ## Custo

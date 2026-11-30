@@ -11,7 +11,7 @@ export async function handler(input: { caseId: string; taskToken: string }): Pro
   const repo = process.env.FIX_REPO;
   const token = await secret("github-dispatch-token");
   if (!repo || !token) throw new Error("fix workflow is not configured");
-  await patchCase(c.id, { taskToken: input.taskToken });
+  await patchCase(c.id, { taskToken: input.taskToken, waitingFor: "correcao" });
 
   const res = await fetch(`https://api.github.com/repos/${repo}/dispatches`, {
     method: "POST",
