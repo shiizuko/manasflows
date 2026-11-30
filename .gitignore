@@ -3,3 +3,4 @@ dist
 .aws-sam
 .env*
 samconfig.toml
+dist.zip
