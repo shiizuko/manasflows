@@ -6,7 +6,6 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "esbuild src/handlers/*.ts --bundle --platform=node --target=node22 --format=esm --outdir=dist --out-extension:.js=.mjs --external:@aws-sdk/* --loader:.md=text --loader:.html=text --banner:js=\"import{createRequire}from'module';const require=createRequire(import.meta.url);\"",
-    "deploy": "npm run build && sam deploy --template-file infra/template.yaml",
     "test": "vitest run"
   },
   "devDependencies": {
@@ -25,6 +24,7 @@
     "@anthropic-ai/sdk": "^1.14.0",
     "@aws-sdk/client-ec2": "^3.1183.0",
     "@aws-sdk/client-sqs": "^3.1183.0",
+    "jose": "^6.2.19",
     "zod": "^4.6.7"
   }
 }

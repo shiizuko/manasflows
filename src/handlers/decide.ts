@@ -6,7 +6,6 @@ import type { RequestCase } from "../lib/types.js";
 
 const Body = z.object({
   action: z.enum(["devolver", "perguntar", "assumir", "enviar", "encerrar", "autorizar_deploy", "avisar", "reabrir"]),
-  by: z.string().min(1),
   note: z.string().optional(),
   seconds: z.number().nonnegative().optional(),
 });
@@ -18,8 +17,11 @@ const SENDS_TEXT = new Set(["perguntar", "enviar", "avisar"]);
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   const id = event.pathParameters?.id;
   const parsed = Body.safeParse(JSON.parse(event.body ?? "{}"));
-  if (!id || !parsed.success) return { statusCode: 400, body: "action and by are required" };
-  const { action, by, note, seconds } = parsed.data;
+  // Who decided comes from the verified sign-in, never from what the page sends.
+  const who = (event.requestContext as { authorizer?: { lambda?: { email?: string; name?: string } } }).authorizer?.lambda;
+  const by = who?.name || who?.email;
+  if (!id || !parsed.success || !by) return { statusCode: 400, body: "action is required" };
+  const { action, note, seconds } = parsed.data;
   if (NEEDS_NOTE.has(action) && !note?.trim()) return { statusCode: 400, body: "this action needs a note" };
 
   const c = await getCase(id);

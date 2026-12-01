@@ -5,3 +5,8 @@ dist
 samconfig.toml
 dist.zip
 knowledge.json
+
+.terraform
+*.tfstate*
+terraform.tfvars
+infra/terraform/.build

@@ -67,9 +67,9 @@ Toda decisão passa por uma pessoa: o agente nunca responde ao cliente sozinho. 
 
 ## O que existe hoje
 
-Publicado na AWS (stack `workflow-auto`, us-east-1). A triagem foi testada de ponta a ponta com um pedido de exemplo. Slack, Concierge, PostHog e a correção por PR ainda não foram testados com os serviços reais.
+A infraestrutura é Terraform (`infra/terraform`), para a conta AWS nova. A versão anterior rodou como stack CloudFormation `workflow-auto` na conta 144519589099, que deve ser apagada. A triagem foi testada de ponta a ponta com um pedido de exemplo. Slack, Concierge, PostHog e a correção por PR ainda não foram testados com os serviços reais.
 
-Os segredos ficam no Parameter Store, em `/workflow-auto/<nome>` (SecureString): `panel-token`, `slack-signing-secret`, `slack-bot-token`, `posthog-api-key`, `concierge-secret`, `github-dispatch-token`, `fix-callback-secret`. O valor `unset` conta como não configurado.
+Os segredos ficam no Parameter Store, em `/workflow-auto/<nome>` (SecureString): `slack-signing-secret`, `slack-bot-token`, `posthog-api-key`, `concierge-secret`, `github-fix-token` (VM) ou `github-dispatch-token` (Actions), `fix-callback-secret`. O valor `unset` conta como não configurado.
 
 | Parte | Estado | Falta para funcionar |
 | --- | --- | --- |
@@ -129,13 +129,42 @@ npm run typecheck
 npm test
 ```
 
+### Publicar (Terraform)
+
+Pré-requisitos: Terraform >= 1.6, credenciais da conta AWS no terminal e um OAuth Client ID do Google
+(Google Cloud → APIs e serviços → Credenciais → ID do cliente OAuth, tipo "Aplicativo da Web").
+
 ```bash
-npm run deploy -- --guided --capabilities CAPABILITY_IAM --parameter-overrides PanelToken=<token>
+npm run build
 ```
 
-## Fix VM (`FixRunner=vm`)
+```bash
+cd infra/terraform && cp terraform.tfvars.example terraform.tfvars
+```
 
-With `FixRunner=vm` the fix agent runs on an EC2 instance instead of GitHub Actions, so a fix
+```bash
+terraform init && terraform apply
+```
+
+Depois do primeiro `apply`, copie a saída `panel_url` (sem a barra final) para "Origens JavaScript
+autorizadas" do cliente OAuth no Google. Sem isso o botão de login não aparece.
+
+Os segredos não passam pelo Terraform, para não ficarem no state. Crie cada um à mão, por exemplo:
+
+```bash
+aws ssm put-parameter --type SecureString --name /workflow-auto/slack-signing-secret --value '...'
+```
+
+### Login
+
+O painel só abre com "Entrar com Google". A API confere a assinatura do token do Google e só aceita
+conta verificada do domínio em `allowed_domain` (padrão `kipon.io`), pelo campo `hd`, que o Google
+só preenche para contas do Workspace. O nome de quem decidiu vem desse login, não do que a página envia.
+
+
+## Fix VM (`fix_runner = "vm"`)
+
+With `fix_runner = "vm"` the fix agent runs on an EC2 instance instead of GitHub Actions, so a fix
 spends no Actions minutes. The instance is started when a job is queued and stops itself after
 10 idle minutes: while stopped it costs only its 40 GB disk.
 

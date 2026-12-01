@@ -1,0 +1,19 @@
+#!/bin/bash
+set -eux
+apt-get update -y && apt-get install -y unzip curl
+curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip -o /tmp/awscli.zip
+unzip -q /tmp/awscli.zip -d /tmp && /tmp/aws/install
+TOKEN=$(curl -sS -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
+cat > /etc/manasflows.env <<ENV
+AWS_REGION=${region}
+QUEUE_URL=${queue_url}
+BUCKET=${bucket}
+FIX_REPO=${repo}
+CALLBACK_URL=${callback_url}
+AGENT_ROLE_ARN=${agent_role}
+FIX_MODEL=${fix_model}
+FAST_MODEL=${fast_model}
+INSTANCE_ID=$(curl -sS -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
+ENV
+aws s3 cp --region ${region} s3://${bucket}/worker/bootstrap.sh /root/bootstrap.sh
+bash /root/bootstrap.sh
