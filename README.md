@@ -41,6 +41,24 @@ node scripts/build-knowledge.mjs <caminho-do-unique> knowledge.json
 
 Depois envie `knowledge.json` para `s3://<bucket>/knowledge/knowledge.json`. O pacote não é commitado aqui. O acesso ao código de verdade fica no workflow de correção do produto (Kipon-Co/Unique#6586).
 
+## Sensores da correção
+
+"Resolvido" não é opinião do agente. Dois sensores rodam depois dele, no workflow do produto, e o resultado volta no retorno:
+
+- **Reproduziu:** o teste novo falha sem a correção e passa com ela (`scripts/workflow-auto-verify.mjs` no repositório do produto). Correção sem teste, teste sem correção e teste que passa dos dois jeitos não contam.
+- **Passou:** as checagens do repositório (`pnpm gates`) ficaram verdes.
+
+Só com os dois verdes e um PR aberto o caso vira "resolvido". A API recusa autorizar deploy com sensor vermelho, e quem autoriza escreve o que conferiu.
+
+## Contra a decisão por carimbo
+
+Se toda decisão passa por uma pessoa e a fila cresce, a aprovação vira reflexo. O que existe para evitar isso:
+
+- **Menos casos para gente.** Com `AutoReplyExists=true`, o agente responde sozinho só o pedido de algo que o produto já faz, e só quando um modelo leu a documentação do módulo e confirmou. Vem desligado. Cada resposta automática fica registrada no caso, com autor "agente".
+- **Fila em ordem.** O painel mostra o mais antigo primeiro.
+- **Sinais medidos.** Cada decisão grava quanto tempo levou e se o texto sugerido foi editado. O painel mostra a mediana do tempo, a parcela decidida em menos de 10 segundos e a parcela enviada sem editar.
+- **Aprovação com conteúdo.** Autorizar deploy exige sensores verdes e uma nota do que foi conferido.
+
 ## Regras de desenho
 
 - **A certeza vem de portões objetivos** (`Gates` em `src/lib/types.ts`), nunca da confiança que o modelo declara.

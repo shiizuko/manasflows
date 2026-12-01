@@ -8,21 +8,26 @@ const Body = z.object({
   action: z.enum(["devolver", "perguntar", "assumir", "enviar", "encerrar", "autorizar_deploy", "avisar", "reabrir"]),
   by: z.string().min(1),
   note: z.string().optional(),
+  seconds: z.number().nonnegative().optional(),
 });
-const NEEDS_NOTE = new Set(["devolver", "perguntar", "enviar", "avisar"]);
+// Authorizing a deploy needs a note too: the person writes what they checked.
+const NEEDS_NOTE = new Set(["devolver", "perguntar", "enviar", "avisar", "autorizar_deploy"]);
+const SENDS_TEXT = new Set(["perguntar", "enviar", "avisar"]);
 
 /** Called by the painel resolutivo. Records who decided what, then resumes the paused execution. */
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
   const id = event.pathParameters?.id;
   const parsed = Body.safeParse(JSON.parse(event.body ?? "{}"));
   if (!id || !parsed.success) return { statusCode: 400, body: "action and by are required" };
-  const { action, by, note } = parsed.data;
+  const { action, by, note, seconds } = parsed.data;
   if (NEEDS_NOTE.has(action) && !note?.trim()) return { statusCode: 400, body: "this action needs a note" };
 
   const c = await getCase(id);
   if (!c) return { statusCode: 404, body: "case not found" };
   if (!c.taskToken) return { statusCode: 409, body: "case is not waiting for a decision" };
   if (action === "autorizar_deploy" && c.deploy !== "staging") return { statusCode: 409, body: "nothing in staging to authorize" };
+  // A person cannot wave through a deploy whose sensors are red.
+  if (action === "autorizar_deploy" && !(c.gates?.reproduced && c.gates?.checksPassed)) return { statusCode: 409, body: "sensors are not green" };
   if (action === "avisar" && c.deploy !== "prod") return { statusCode: 409, body: "notify only after production" };
 
   const patch: Partial<RequestCase> = {};
@@ -31,6 +36,6 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   if (action === "reabrir") Object.assign(patch, { verdict: "duvida", deploy: undefined, status: "aberto" });
   // Resume first: it claims the wait atomically, so a double click records and sends only once.
   if (!(await resume(c, action, note))) return { statusCode: 409, body: "case is not waiting for a decision" };
-  await patchCase(id, patch, { decision: { at: new Date().toISOString(), by, action, note }, note: action === "devolver" || action === "reabrir" ? note : undefined });
+  await patchCase(id, patch, { decision: { at: new Date().toISOString(), by, action, note, seconds, edited: SENDS_TEXT.has(action) ? note?.trim() !== c.suggestedReply?.trim() : undefined }, note: action === "devolver" || action === "reabrir" ? note : undefined });
   return { statusCode: 200, body: JSON.stringify({ ok: true }) };
 }

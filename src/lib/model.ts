@@ -93,23 +93,30 @@ export function nextTier(current: Tier, result: Triage | undefined): Tier | unde
 }
 
 /** Each tier gets the previous tier's reading. A case a person sent back skips the fast tier. */
-export async function triage(c: RequestCase, context: string, session?: SessionEvidence, index: ModuleDoc[] = []): Promise<{ result?: Triage; model: string; first?: Triage }> {
+export async function triage(
+  c: RequestCase,
+  context: string,
+  session?: SessionEvidence,
+  index: ModuleDoc[] = [],
+): Promise<{ result?: Triage; model: string; first?: Triage; readModuleDoc: boolean }> {
   let tier: Tier | undefined = c.humanNotes?.length ? "mid" : "fast";
   let result: Triage | undefined;
   let previous: Triage | undefined;
   let first: Triage | undefined;
   let model = MODELS[tier]();
+  let readModuleDoc = false;
   while (tier) {
     model = MODELS[tier]();
     previous = result ?? previous;
     // Only the tiers after the first reading get the module's documentation: it is the first
     // reading that says which module to load.
     const doc = previous ? index.find((m) => m.slug === previous?.module) : undefined;
+    readModuleDoc = Boolean(doc);
     result = await run(model, EFFORT[tier], c, context, session, previous, { index, doc });
     first ??= result;
     tier = nextTier(tier, result);
   }
-  return { result, model, first: first === result ? undefined : first };
+  return { result, model, first: first === result ? undefined : first, readModuleDoc };
 }
 
 /** Returns undefined when the model declines or the output does not parse: the caller sends the case to a person. */

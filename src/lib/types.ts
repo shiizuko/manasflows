@@ -9,6 +9,8 @@ export type Action = "nova_mensagem" | "devolver" | "perguntar" | "assumir" | "e
 export interface Gates {
   isBug: boolean;
   fixEnabled: boolean;
+  /** Set by the fix workflow's sensor: the new test fails without the fix and passes with it. */
+  reproduced: boolean;
   checksPassed: boolean;
 }
 
@@ -27,6 +29,10 @@ export interface Decision {
   by: string;
   action: Action;
   note?: string;
+  /** Seconds between opening the case in the panel and deciding. Very fast, unedited decisions are the rubber-stamp signal. */
+  seconds?: number;
+  /** Whether the person changed the text the agent suggested before sending it. */
+  edited?: boolean;
 }
 
 export interface RequestCase {
@@ -59,6 +65,8 @@ export interface RequestCase {
   firstPassKind?: string;
   session?: SessionEvidence;
   prUrl?: string;
+  /** Why the sensor accepted or refused the reproduction. */
+  reproduction?: string;
   deploy?: "staging" | "prod";
   notified?: boolean;
   /** Last failure a person needs to know about (triage or delivery); cleared on the next success. */

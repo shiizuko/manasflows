@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { caseId, hmacHex, safeEqual, signTs, verifyTs } from "../src/lib/ids.js";
 import { buildUserPrompt, nextTier } from "../src/lib/model.js";
-import { decide } from "../src/lib/verdict.js";
+import { canAutoReply, decide } from "../src/lib/verdict.js";
 
 const t = (kind: "bug_claro" | "duvida" | "ambiguo" | "ja_existe", complexity: "simples" | "complexa" = "simples") => ({ kind, complexity, module: "Pesquisa", understood: "x", reason: "y", suggestedReply: "z" });
 
@@ -20,8 +20,22 @@ describe("decide", () => {
     expect(decide(t("ambiguo"), true).verdict).toBe("ambiguo");
     expect(decide(t("ja_existe"), true).verdict).toBe("existe");
   });
-  it("never reports checks as passed at triage time", () => {
+  it("never reports the defect as reproduced or the checks as passed at triage time", () => {
+    expect(decide(t("bug_claro"), true).gates.reproduced).toBe(false);
     expect(decide(t("bug_claro"), true).gates.checksPassed).toBe(false);
+  });
+});
+
+describe("canAutoReply", () => {
+  const base = { enabled: true, verdict: "existe" as const, readModuleDoc: true, suggestedReply: "o caminho é X" };
+  it("answers alone only a documented 'já existe', with the switch on", () => {
+    expect(canAutoReply(base)).toBe(true);
+  });
+  it("stays off by the switch, without the module docs, without text, or for any other verdict", () => {
+    expect(canAutoReply({ ...base, enabled: false })).toBe(false);
+    expect(canAutoReply({ ...base, readModuleDoc: false })).toBe(false);
+    expect(canAutoReply({ ...base, suggestedReply: "  " })).toBe(false);
+    for (const v of ["duvida", "ambiguo", "resolvido"] as const) expect(canAutoReply({ ...base, verdict: v })).toBe(false);
   });
 });
 

@@ -380,6 +380,7 @@ table.reqs { width: 100%; border-collapse: collapse; min-width: 640px; }
   <header class="page-head"><div class="row"><span class="ico ico-lg" id="h-ico"></span><h1 class="t-page heading">Painel resolutivo</h1></div>
     <p class="t-p-small muted" id="sub">Pedidos em que o agente parou.</p></header>
   <section class="shell">
+    <div class="todo t-p-small" id="health" style="gap:8px 24px"></div>
     <div class="filter-row t-mono-bold" id="f-client"></div>
     <div class="board" id="board"></div>
   </section>
@@ -400,7 +401,28 @@ const COLUMNS = [
 ];
 $("#h-ico").outerHTML = ic("painel", "ico-lg");
 let token = localStorage.getItem("wa-token") || "", me = localStorage.getItem("wa-me") || "";
-let cases = [], fClient = "Todos", current = null;
+let cases = [], fClient = "Todos", current = null, openedAt = 0, showClosed = false;
+const ageOf = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
+const median = (xs) => { const a = xs.slice().sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
+// Signals of rubber-stamping: decisions taken in seconds and suggested texts sent untouched.
+function health() {
+  const waiting = cases.filter((c) => open(c) && c.waiting);
+  const oldest = waiting.map((c) => c.receivedAt).sort()[0];
+  const human = cases.flatMap((c) => c.decisions || []).filter((d) => d.by !== "agente");
+  const timed = human.filter((d) => typeof d.seconds === "number");
+  const sent = human.filter((d) => typeof d.edited === "boolean");
+  const auto = cases.flatMap((c) => c.decisions || []).filter((d) => d.by === "agente").length;
+  const pct = (n, t) => (t ? `${Math.round((100 * n) / t)}%` : "sem dados");
+  const med = median(timed.map((d) => d.seconds));
+  $("#health").innerHTML = `<strong>${waiting.length} ${waiting.length === 1 ? "pedido espera" : "pedidos esperam"} decisão</strong>
+    <span class="item">mais antigo: <b>${oldest ? "há " + ageOf(oldest) : "nenhum"}</b></span>
+    <span class="item" title="Tempo entre abrir o pedido e decidir">tempo de decisão (mediana): <b>${med === null ? "sem dados" : med + " s"}</b></span>
+    <span class="item" title="Decisões tomadas em menos de 10 segundos">em menos de 10 s: <b>${pct(timed.filter((d) => d.seconds < 10).length, timed.length)}</b></span>
+    <span class="item" title="Textos sugeridos pelo agente enviados sem nenhuma alteração">enviadas sem editar: <b>${pct(sent.filter((d) => !d.edited).length, sent.length)}</b></span>
+    <span class="item">respondidos pelo agente: <b>${auto}</b></span>
+    <button class="chip t-mono-bold" aria-pressed="${showClosed}" id="closed">${showClosed ? "Ver abertos" : "Ver fechados"}</button>`;
+  $("#closed").onclick = () => { showClosed = !showClosed; render(); };
+}
 
 function ask() {
   token = prompt("Token do painel:", token) || token; me = prompt("Seu nome (fica registrado em cada decisão):", me) || me;
@@ -420,12 +442,15 @@ async function load() {
   try { cases = await api("cases"); render(); } catch (e) { toast(e.message); }
 }
 const open = (c) => c.status !== "fechado";
+const shown = (c) => (showClosed ? !open(c) : open(c));
 function render() {
+  health();
   const clients = ["Todos", ...new Set(cases.map((c) => c.client))];
   $("#f-client").innerHTML = `<span class="t-label">Cliente</span>` + clients.map((n) => `<button class="chip" aria-pressed="${n === fClient}" data-c="${esc(n)}">${esc(n)}<span class="n">${cases.filter((c) => open(c) && (n === "Todos" || c.client === n)).length}</span></button>`).join("");
   document.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { fClient = b.dataset.c; render(); }));
   $("#board").innerHTML = COLUMNS.map((col) => {
-    const list = cases.filter((c) => open(c) && (c.verdict || "duvida") === col.id && (fClient === "Todos" || c.client === fClient));
+    // Oldest first: the queue is worked in order, not by whatever is on top.
+    const list = cases.filter((c) => shown(c) && (c.verdict || "duvida") === col.id && (fClient === "Todos" || c.client === fClient)).sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
     return `<div class="col s-${col.id}"><div class="col-head"><span class="name">${ic(col.icon, "ico-md")}<span class="t-h-sm">${col.title}</span><span class="count">${list.length}</span></span><span class="t-p-mini muted">Você: ${col.todo}</span></div>
       ${list.length ? list.map(card).join("") : `<div class="empty t-p-mini low">Nenhum pedido aqui</div>`}</div>`;
   }).join("");
@@ -437,19 +462,23 @@ function card(c) {
     <span class="tags"><span class="tag t-label">${esc(c.module || "sem módulo")}</span><span class="origin t-mono">${ic(c.source === "slack" ? "slack" : "concierge")}${c.source === "slack" ? "Slack" : "Concierge"}</span></span>
     <span class="title t-h-sm">${esc(c.understood || c.message).slice(0, 140)}</span>
     <span class="why t-p-mini">${esc(c.reason || "Em triagem…")}</span>
-    <span class="meta t-mono"><span>${ic("company")}${esc(c.client)}</span><span>${ic("user")}${esc(c.requester)}</span><span>${ic("clock")}${when(c.receivedAt)}</span></span>
+    <span class="meta t-mono"><span>${ic("company")}${esc(c.client)}</span><span>${ic("user")}${esc(c.requester)}</span><span>${ic("clock")}há ${ageOf(c.receivedAt)}</span></span>
     <span class="foot">${c.verdict === "resolvido" ? `<span class="env t-mono ${c.deploy === "prod" ? "on" : ""}">${c.deploy === "prod" ? "em produção" : "em staging"}</span>` : c.status === "aguardando_cliente" ? `<span class="t-mono muted">aguardando quem pediu</span>` : "<span></span>"}
       <span class="cta t-mono-bold">${c.waiting ? "Abrir" : "Processando"}${ic("arrow")}</span></span></button>`;
 }
+const gate = (ok, label) => `<li class="t-p-small">${ic(ok ? "resolvido" : "close")}${label}</li>`;
 function show(id) {
-  const c = cases.find((x) => x.id === id); current = c;
+  const c = cases.find((x) => x.id === id); current = c; openedAt = Date.now();
   const s = c.session;
   let turn = `<p class="t-p-small muted">O agente ainda está trabalhando neste pedido.</p>`;
   if (c.waiting) {
     if (c.verdict === "resolvido") {
       const prod = c.deploy === "prod";
+      const green = c.gates && c.gates.reproduced && c.gates.checksPassed;
       turn = `<div class="sec"><div class="step"><div class="head"><span class="num ${prod ? "ok" : ""}">1</span><span class="t-h-sm">${prod ? "Em produção" : "Subir para produção"}</span></div>
-        ${prod ? "" : `<div class="actions"><button class="btn solid t-mono-bold" data-act="autorizar_deploy">Autorizar deploy</button><button class="btn t-mono-bold" data-act="reabrir">Reabrir</button></div>`}</div>
+        ${prod ? "" : `<p class="t-p-mini muted">${green ? "Abra o PR e escreva o que você conferiu. Fica registrado com o seu nome." : "Os sensores não estão verdes: o deploy não pode ser autorizado. Reabra o caso."}</p>
+        <textarea id="checked" placeholder="Ex.: li o diff, o teste cobre o caso do cliente, testei em staging no celular." ${green ? "" : "disabled"}></textarea>
+        <div class="actions"><button class="btn solid t-mono-bold" data-act="autorizar_deploy" ${green ? "" : "disabled"}>Autorizar deploy</button><button class="btn t-mono-bold" data-act="reabrir">Reabrir</button></div>`}</div>
         <div class="step ${prod ? "" : "off"}"><div class="head"><span class="num">2</span><span class="t-h-sm">Avisar quem pediu</span></div>
         <textarea id="note" ${prod ? "" : "disabled"}>${esc(c.suggestedReply)}</textarea>
         <div class="actions"><button class="btn solid t-mono-bold" data-act="avisar" ${prod ? "" : "disabled"}>Avisar no pedido</button></div></div></div>`;
@@ -474,8 +503,9 @@ function show(id) {
       <ul class="signals"><li class="t-p-small">${ic("click")}${s.rageclicks} rage clicks</li><li class="t-p-small">${ic("bug")}${s.exceptions} erros capturados</li></ul><a class="link t-mono-bold" href="${esc(s.replayUrl)}" target="_blank" rel="noopener">${ic("play")}Assistir gravação</a></div></div>` : ""}
     <div class="sec"><span class="t-label">O que entendeu <span class="agent">${ic("agent")}agente</span></span><p class="t-p-small">${esc(c.understood || "—")}</p></div>
     <div class="sec"><span class="t-label">Por que parou <span class="agent">${ic("agent")}agente</span></span><p class="reason t-p-small">${esc(c.reason || "—")}</p>${c.prUrl ? `<a class="link t-mono-bold" href="${esc(c.prUrl)}" target="_blank" rel="noopener">${ic("pr")}Ver PR</a>` : ""}</div>
+    ${c.gates && c.gates.isBug ? `<div class="sec"><span class="t-label">Sensores</span><ul class="signals">${gate(c.gates.isBug, "Classificado como defeito")}${gate(c.gates.reproduced, "Defeito reproduzido por teste" + (c.reproduction ? `: ${esc(c.reproduction)}` : ""))}${gate(c.gates.checksPassed, "Checagens do repositório verdes")}</ul></div>` : ""}
     ${turn}
-    <div class="sec"><span class="t-label">Decisões</span><ul class="timeline">${(c.decisions || []).map((d) => `<li><span class="dot"></span><span class="t-p-mini"><span class="t-mono muted">${when(d.at)}</span> · ${esc(d.by)} · ${esc(d.action)}${d.note ? ` · “${esc(d.note)}”` : ""}</span></li>`).join("") || `<li class="t-p-mini muted">Nenhuma ainda</li>`}</ul></div>`;
+    <div class="sec"><span class="t-label">Decisões</span><ul class="timeline">${(c.decisions || []).map((d) => `<li><span class="dot"></span><span class="t-p-mini"><span class="t-mono muted">${when(d.at)}</span> · ${esc(d.by)} · ${esc(d.action)}${typeof d.seconds === "number" ? ` · em ${d.seconds} s` : ""}${d.edited === false ? " · sem editar" : ""}${d.note ? ` · “${esc(d.note)}”` : ""}</span></li>`).join("") || `<li class="t-p-mini muted">Nenhuma ainda</li>`}</ul></div>`;
   p.hidden = false; $("#overlay").hidden = false;
   $("#x").onclick = hide;
   p.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => decide(b.dataset.act)));
@@ -483,11 +513,12 @@ function show(id) {
 function hide() { $("#panel").hidden = true; $("#overlay").hidden = true; current = null; }
 $("#overlay").onclick = hide;
 async function decide(action) {
-  const note = $("#note") ? $("#note").value.trim() : "";
+  const field = action === "autorizar_deploy" ? $("#checked") : $("#note");
+  const note = field ? field.value.trim() : "";
   // One click, one decision: a second click on a slow connection must not send twice.
   $("#panel").querySelectorAll("[data-act]").forEach((b) => (b.disabled = true));
   try {
-    await api(`cases/${current.id}/decision`, { method: "POST", body: JSON.stringify({ action, by: me, note: note || undefined }) });
+    await api(`cases/${current.id}/decision`, { method: "POST", body: JSON.stringify({ action, by: me, note: note || undefined, seconds: Math.round((Date.now() - openedAt) / 1000) }) });
     hide(); toast("Decisão registrada."); setTimeout(load, 1500);
   } catch (e) { toast(e.message); $("#panel").querySelectorAll("[data-act]").forEach((b) => (b.disabled = false)); }
 }
