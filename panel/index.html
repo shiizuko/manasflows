@@ -152,13 +152,20 @@ textarea:disabled { background: var(--wash); }
 .timeline li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; }
 .timeline .dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--ink); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24px + env(safe-area-inset-bottom, 0px)); z-index: 30; max-width: calc(100% - 32px); padding: 10px 16px; background: var(--ink); color: var(--paper); border-radius: 4px; box-shadow: 4px 4px 0 var(--sun); }
+/* Explanations stay out of the way until someone turns the "?" on. A warning is not an explanation. */
+body:not(.help) #sub, body:not(.help) .col-head > .t-p-mini, body:not(.help) .turn > p, body:not(.help) .step > p:not(.warn) { display: none; }
+.nav .right { display: flex; gap: 8px; align-items: center; }
+.help-btn { width: 38px; height: 38px; border: 2px solid var(--line); border-radius: 999px; font: 700 16px/1 var(--display); }
+.help-btn:hover { background: var(--wash); }
+.help-btn[aria-pressed="true"] { background: var(--sun); color: #10201c; }
+.step > p.warn { color: var(--bad); }
 .s-resolvido .col-head { border-bottom-color: var(--ok); }
 .s-resolvido .col-head .count { background: var(--ok); }
 </style>
 </head>
 <body>
 <header class="nav gutter"><span class="wordmark">manas<i>~</i>flows</span>
-  <div class="right"><button class="btn t-mono-bold" id="who"></button></div></header>
+  <div class="right"><button class="help-btn" id="help" aria-pressed="false" aria-label="Mostrar explicações" title="Mostrar explicações">?</button><button class="btn t-mono-bold" id="who"></button></div></header>
 <main class="gutter"><div class="page">
   <header class="page-head"><div class="row"><span class="ico ico-lg" id="h-ico"></span><h1 class="t-page heading">O que precisa de uma de nós</h1></div>
     <p class="t-p-small muted" id="sub">O agente leu, não teve certeza e parou. Cada cartão diz por quê.</p></header>
@@ -211,6 +218,14 @@ function ask() {
   localStorage.setItem("wa-token", token); localStorage.setItem("wa-me", me); load();
 }
 $("#who").onclick = ask;
+function setHelp(on) {
+  document.body.classList.toggle("help", on);
+  const b = $("#help"); b.setAttribute("aria-pressed", String(on));
+  const label = on ? "Esconder explicações" : "Mostrar explicações"; b.title = label; b.setAttribute("aria-label", label);
+  try { localStorage.setItem("wa-help", on ? "1" : "0"); } catch {}
+}
+$("#help").onclick = () => setHelp(!document.body.classList.contains("help"));
+try { setHelp(localStorage.getItem("wa-help") === "1"); } catch { setHelp(false); }
 async function api(path, opts = {}) {
   const res = await fetch(path, { ...opts, headers: { authorization: `Bearer ${token}`, "content-type": "application/json" } });
   if (res.status === 401 || res.status === 403) throw new Error("Token inválido. Clique no seu nome para trocar.");
@@ -258,8 +273,8 @@ function show(id) {
       const prod = c.deploy === "prod";
       const green = c.gates && c.gates.reproduced && c.gates.checksPassed;
       turn = `<div class="sec"><div class="step"><div class="head"><span class="num ${prod ? "ok" : ""}">1</span><span class="t-h-sm">${prod ? "Em produção" : "Subir para produção"}</span></div>
-        ${prod ? "" : `<p class="t-p-mini muted">${green ? "Abra o PR e escreva o que você conferiu. Fica registrado com o seu nome." : "Os sensores não estão verdes: o deploy não pode ser autorizado. Reabra o caso."}</p>
-        <textarea id="checked" placeholder="Ex.: li o diff, o teste cobre o caso do cliente, testei em staging no celular." ${green ? "" : "disabled"}></textarea>
+        ${prod ? "" : `<p class="t-p-mini ${green ? "muted" : "warn"}">${green ? "Abra o PR e escreva o que você conferiu. Fica registrado com o seu nome." : "Os sensores não estão verdes: o deploy não pode ser autorizado. Reabra o caso."}</p>
+        <textarea id="checked" aria-label="O que você conferiu" placeholder="O que você conferiu? Ex.: li o diff, o teste cobre o caso do cliente, testei em staging." ${green ? "" : "disabled"}></textarea>
         <div class="actions"><button class="btn solid t-mono-bold" data-act="autorizar_deploy" ${green ? "" : "disabled"}>Autorizar deploy</button><button class="btn t-mono-bold" data-act="reabrir">Reabrir</button></div>`}</div>
         <div class="step ${prod ? "" : "off"}"><div class="head"><span class="num">2</span><span class="t-h-sm">Avisar quem pediu</span></div>
         <textarea id="note" ${prod ? "" : "disabled"}>${esc(c.suggestedReply)}</textarea>
