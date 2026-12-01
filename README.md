@@ -132,3 +132,25 @@ npm test
 ```bash
 npm run deploy -- --guided --capabilities CAPABILITY_IAM --parameter-overrides PanelToken=<token>
 ```
+
+## Fix VM (`FixRunner=vm`)
+
+With `FixRunner=vm` the fix agent runs on an EC2 instance instead of GitHub Actions, so a fix
+spends no Actions minutes. The instance is started when a job is queued and stops itself after
+10 idle minutes: while stopped it costs only its 40 GB disk.
+
+- `DispatchFix` puts the job on `FixQueue` and starts the instance; `WakeWorker` (every 5 min)
+  starts it again if a job arrived while it was shutting down.
+- `worker/bootstrap.sh` sets the machine up on first boot; `worker/worker.sh` is downloaded from
+  `s3://<KnowledgeBucket>/worker/` on every boot, so publishing a new worker needs no rebuild.
+- The agent runs as the unprivileged user `agent`: no instance credentials (metadata is firewalled
+  for that user), no GitHub token, its own clone. It gets temporary credentials that can only call
+  the model (`FixAgentRole`). Root rebuilds the change as a patch on a clone the agent cannot write
+  to, refuses patches that touch CI, sensors or agent configuration, and pushes from there.
+- The reproduction sensor is the copy on `staging`, not the one in the agent's tree.
+- Secrets in SSM: `github-fix-token` (fine-grained token for the product repository: Contents and
+  Pull requests, read and write) and `fix-callback-secret`.
+- No inbound port is open. Shell access is through Session Manager.
+
+Rehearsed locally on 2026-12-01 with a fake repository and stubbed AWS, GitHub and agent: branch
+pushed, PR requested, signed callback sent, message deleted, machine stopped. Not yet run on AWS.

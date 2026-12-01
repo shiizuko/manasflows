@@ -19,6 +19,17 @@ Parameters:
   FixRepo: { Type: String, Default: "" }
   # Set to the FixResultUrl output after the first deploy; referencing the API directly would be a dependency loop.
   FixCallbackUrl: { Type: String, Default: "" }
+  # Where the fix agent runs: GitHub Actions in the product repository, or an EC2 instance that is
+  # started when a job arrives and stops itself when idle (no Actions minutes).
+  FixRunner: { Type: String, AllowedValues: [actions, vm], Default: actions }
+  FixInstanceType: { Type: String, Default: t4g.large }
+  FixModel: { Type: String, Default: us.anthropic.claude-sonnet-4-6 }
+  FixAmi:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/canonical/ubuntu/server/24.04/stable/current/arm64/hvm/ebs-gp3/ami-id
+
+Conditions:
+  UseVm: !Equals [!Ref FixRunner, vm]
 
 Globals:
   Function:
@@ -248,9 +259,144 @@ Resources:
         Variables:
           FIX_REPO: !Ref FixRepo
           FIX_CALLBACK_URL: !Ref FixCallbackUrl
+          FIX_RUNNER: !Ref FixRunner
+          FIX_QUEUE_URL: !If [UseVm, !Ref FixQueue, ""]
+          FIX_INSTANCE_ID: !If [UseVm, !Ref FixVm, ""]
       Policies:
         - !Ref ReadSecrets
         - DynamoDBCrudPolicy: { TableName: !Ref Cases }
+        - !If
+          - UseVm
+          - Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: sqs:SendMessage, Resource: !GetAtt FixQueue.Arn }
+              - { Effect: Allow, Action: ec2:StartInstances, Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/${FixVm}" }
+          - !Ref AWS::NoValue
+
+  # ---- Fix VM: exists only with FixRunner=vm. It costs its disk while stopped and its hours while a job runs. ----
+  FixDeadLetters:
+    Type: AWS::SQS::Queue
+    Condition: UseVm
+    Properties: { MessageRetentionPeriod: 1209600 }
+  FixQueue:
+    Type: AWS::SQS::Queue
+    Condition: UseVm
+    Properties:
+      # Longer than the longest job, so a running job is not handed out twice.
+      VisibilityTimeout: 5400
+      RedrivePolicy: { deadLetterTargetArn: !GetAtt FixDeadLetters.Arn, maxReceiveCount: 2 }
+
+  # What the agent process gets: the model, nothing else. The VM's own role stays out of its reach.
+  FixAgentRole:
+    Type: AWS::IAM::Role
+    Condition: UseVm
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { AWS: !GetAtt FixVmRole.Arn }, Action: sts:AssumeRole }
+      Policies:
+        - PolicyName: model
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: [bedrock:InvokeModel, bedrock:InvokeModelWithResponseStream], Resource: "*" }
+  FixVmRole:
+    Type: AWS::IAM::Role
+    Condition: UseVm
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: sts:AssumeRole }
+      ManagedPolicyArns:
+        # Shell access through Session Manager: no SSH key and no open port.
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+        - !Ref ReadSecrets
+      Policies:
+        - PolicyName: worker
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - { Effect: Allow, Action: [sqs:ReceiveMessage, sqs:DeleteMessage], Resource: !GetAtt FixQueue.Arn }
+              - { Effect: Allow, Action: s3:GetObject, Resource: !Sub "arn:aws:s3:::${KnowledgeBucket}/worker/*" }
+              - Effect: Allow
+                Action: ec2:StopInstances
+                Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*"
+                Condition: { StringEquals: { "aws:ResourceTag/aws:cloudformation:stack-id": !Ref AWS::StackId } }
+  FixVmAssumeAgent:
+    Type: AWS::IAM::Policy
+    Condition: UseVm
+    Properties:
+      PolicyName: assume-agent
+      Roles: [!Ref FixVmRole]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Action: sts:AssumeRole, Resource: !GetAtt FixAgentRole.Arn }
+  FixVmProfile:
+    Type: AWS::IAM::InstanceProfile
+    Condition: UseVm
+    Properties: { Roles: [!Ref FixVmRole] }
+  FixVmFirewall:
+    Type: AWS::EC2::SecurityGroup
+    Condition: UseVm
+    Properties:
+      GroupDescription: manasflows fix VM. Nothing comes in; it only calls out.
+  FixVm:
+    Type: AWS::EC2::Instance
+    Condition: UseVm
+    Properties:
+      ImageId: !Ref FixAmi
+      InstanceType: !Ref FixInstanceType
+      IamInstanceProfile: !Ref FixVmProfile
+      SecurityGroupIds: [!GetAtt FixVmFirewall.GroupId]
+      MetadataOptions: { HttpTokens: required, HttpPutResponseHopLimit: 1 }
+      BlockDeviceMappings:
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: 40, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      Tags:
+        - { Key: Name, Value: manasflows-fix }
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -eux
+          apt-get update -y && apt-get install -y unzip curl
+          curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip -o /tmp/awscli.zip
+          unzip -q /tmp/awscli.zip -d /tmp && /tmp/aws/install
+          TOKEN=$(curl -sS -X PUT http://169.254.169.254/latest/api/token -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
+          cat > /etc/manasflows.env <<ENV
+          AWS_REGION=${AWS::Region}
+          QUEUE_URL=${FixQueue}
+          BUCKET=${KnowledgeBucket}
+          FIX_REPO=${FixRepo}
+          CALLBACK_URL=${FixCallbackUrl}
+          AGENT_ROLE_ARN=${FixAgentRole.Arn}
+          FIX_MODEL=${FixModel}
+          FAST_MODEL=${ModelFast}
+          INSTANCE_ID=$(curl -sS -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
+          ENV
+          sed -i 's/^ *//' /etc/manasflows.env
+          aws s3 cp --region ${AWS::Region} s3://${KnowledgeBucket}/worker/bootstrap.sh /root/bootstrap.sh
+          bash /root/bootstrap.sh
+  WakeWorker:
+    Type: AWS::Serverless::Function
+    Condition: UseVm
+    Properties:
+      Handler: wake-worker.handler
+      Environment:
+        Variables:
+          FIX_QUEUE_URL: !Ref FixQueue
+          FIX_INSTANCE_ID: !Ref FixVm
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            - { Effect: Allow, Action: sqs:GetQueueAttributes, Resource: !GetAtt FixQueue.Arn }
+            - { Effect: Allow, Action: ec2:StartInstances, Resource: !Sub "arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/${FixVm}" }
+      Events:
+        Sweep:
+          Type: Schedule
+          Properties: { Schedule: rate(5 minutes) }
 
   Flow:
     Type: AWS::Serverless::StateMachine
@@ -287,7 +433,7 @@ Resources:
             Parameters:
               FunctionName: !Ref DispatchFix
               Payload: { "caseId.$": "$.caseId", "taskToken.$": "$$.Task.Token" }
-            TimeoutSeconds: 3600
+            TimeoutSeconds: 5400
             ResultPath: null
             Catch:
               - { ErrorEquals: [States.ALL], ResultPath: $.fixError, Next: WaitDecision }
