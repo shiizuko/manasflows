@@ -10,3 +10,4 @@ knowledge.json
 *.tfstate*
 terraform.tfvars
 infra/terraform/.build
+infra/terraform/.terraform.lock.hcl
