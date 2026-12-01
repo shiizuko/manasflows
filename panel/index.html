@@ -6,36 +6,36 @@
 <title>manasflows</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
-/* manasflows: its own look, not the product's. Ink on cool paper, cobalt for action, marigold for
-   attention; hard-edged cards with an offset shadow; grotesque display type and mono for facts. */
+/* manasflows: its own look. Plum ink on warm paper with the pink the team likes for action and
+   attention; hard-edged cards with a pink offset shadow; grotesque display type, mono for facts. */
 :root {
-  --paper: #f2f4ef; --surface: #ffffff; --ink: #10201c; --soft: #55645f; --faint: #8b9792;
-  --line: #10201c; --hair: #d5dbd4; --wash: #e7ebe3;
-  --act: #2b4bff; --act-ink: #ffffff; --act-wash: #e3e8ff;
-  --sun: #f4b400; --sun-wash: #fff3c7;
+  --paper: #fbf6f9; --surface: #ffffff; --ink: #24121f; --soft: #6b5564; --faint: #a08d99;
+  --line: #24121f; --hair: #ead9e3; --wash: #f6eaf1;
+  --act: #f546dc; --act-ink: #24121f; --act-text: #b3128f; --act-wash: #fde8f8;
+  --sun: #f546dc; --sun-wash: #fde8f8;
   --ok: #0c7a43; --ok-wash: #d6f5e3; --bad: #c8321f;
-  --shadow: #10201c;
+  --shadow: #f546dc;
   --display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
   --text: "Instrument Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --paper: #0d1513; --surface: #15201d; --ink: #eef3ee; --soft: #a9b6b0; --faint: #74827c;
-    --line: #eef3ee; --hair: #2a3833; --wash: #1c2925;
-    --act: #8fa2ff; --act-ink: #0d1513; --act-wash: #1c2550;
-    --sun: #ffcc3d; --sun-wash: #3a2f08;
+    --paper: #170d14; --surface: #211320; --ink: #f7eef4; --soft: #c3adbb; --faint: #8a7482;
+    --line: #f7eef4; --hair: #3b2836; --wash: #2a1a27;
+    --act: #f764e1; --act-ink: #170d14; --act-text: #f98be8; --act-wash: #3c1937;
+    --sun: #f764e1; --sun-wash: #3c1937;
     --ok: #5fd699; --ok-wash: #103322; --bad: #ff8a78;
-    --shadow: #000000; color-scheme: dark;
+    --shadow: #f764e1; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --paper: #0d1513; --surface: #15201d; --ink: #eef3ee; --soft: #a9b6b0; --faint: #74827c;
-  --line: #eef3ee; --hair: #2a3833; --wash: #1c2925;
-  --act: #8fa2ff; --act-ink: #0d1513; --act-wash: #1c2550;
-  --sun: #ffcc3d; --sun-wash: #3a2f08;
+  --paper: #170d14; --surface: #211320; --ink: #f7eef4; --soft: #c3adbb; --faint: #8a7482;
+  --line: #f7eef4; --hair: #3b2836; --wash: #2a1a27;
+  --act: #f764e1; --act-ink: #170d14; --act-text: #f98be8; --act-wash: #3c1937;
+  --sun: #f764e1; --sun-wash: #3c1937;
   --ok: #5fd699; --ok-wash: #103322; --bad: #ff8a78;
-  --shadow: #000000; color-scheme: dark;
+  --shadow: #f764e1; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -72,8 +72,13 @@ main { padding-block: 32px 72px; }
 .shell { display: grid; gap: 22px; min-width: 0; }
 
 .todo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; padding: 14px 16px; background: var(--sun-wash); border: 2px solid var(--line); border-radius: 4px; }
-.todo strong { font: 700 17px/1.2 var(--display); }
-.todo .item { color: var(--soft); font: 400 13px/1.4 var(--mono); }
+.todo strong { font: 700 19px/1.2 var(--display); }
+.todo .how { flex-basis: 100%; color: var(--soft); font: 400 13px/1.45 var(--text); }
+.card .who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; }
+.card .who b { font: 600 15px/1.3 var(--text); }
+.card .who .age { margin-left: auto; color: var(--soft); white-space: nowrap; }
+.card .why b { color: var(--ink); font-weight: 600; }
+.todo .item { color: var(--soft); font: 400 15px/1.4 var(--text); }
 .todo .item b { color: var(--ink); font-weight: 600; }
 .todo .chip { margin-left: auto; background: var(--surface); }
 
@@ -83,7 +88,7 @@ main { padding-block: 32px 72px; }
 button.chip:hover { background: var(--wash); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .chip .n { font-variant-numeric: tabular-nums; padding: 0 6px; border-radius: 999px; background: var(--wash); color: var(--ink); }
-.chip[aria-pressed="true"] .n { background: var(--sun); color: #10201c; }
+.chip[aria-pressed="true"] .n { background: var(--act); color: #24121f; }
 
 .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: start; }
 @media (max-width: 1180px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -106,11 +111,11 @@ button.chip:hover { background: var(--wash); }
 .meta span { display: inline-flex; align-items: center; gap: 4px; }
 .meta .ico { width: 13px; height: 13px; color: var(--faint); }
 .card .foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding-top: 10px; border-top: 1.5px solid var(--hair); }
-.cta { display: inline-flex; align-items: center; gap: 6px; color: var(--act); text-transform: uppercase; letter-spacing: .04em; }
+.cta { display: inline-flex; align-items: center; gap: 6px; color: var(--act-text); text-transform: uppercase; letter-spacing: .04em; }
 .env { padding: 2px 8px; border-radius: 999px; border: 1.5px solid var(--hair); color: var(--soft); }
 .env.on { border-color: var(--ok); color: var(--ok); background: var(--ok-wash); }
 
-.overlay { position: fixed; inset: 0; background: color-mix(in srgb, var(--shadow) 45%, transparent); z-index: 20; }
+.overlay { position: fixed; inset: 0; background: color-mix(in srgb, #24121f 55%, transparent); z-index: 20; }
 .panel { position: fixed; z-index: 21; top: 0; bottom: 0; right: 0; width: min(520px, 100%); overflow-y: auto; display: grid; align-content: start; gap: 22px;
   padding: calc(22px + env(safe-area-inset-top, 0px)) max(22px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) 22px;
   background: var(--surface); border-left: 2px solid var(--line); }
@@ -121,11 +126,11 @@ button.chip:hover { background: var(--wash); }
 .icon-btn:hover { background: var(--wash); }
 .sec { display: grid; gap: 8px; }
 .sec > .t-label { color: var(--soft); display: flex; align-items: center; gap: 6px; }
-.agent { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 3px; background: var(--act-wash); color: var(--act); font: 600 10.5px/1.2 var(--mono); text-transform: none; letter-spacing: 0; }
+.agent { display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 3px; background: var(--act-wash); color: var(--act-text); font: 600 10.5px/1.2 var(--mono); text-transform: none; letter-spacing: 0; }
 .agent .ico { width: 12px; height: 12px; }
 .quote { padding: 12px 14px; background: var(--wash); border-left: 4px solid var(--line); overflow-wrap: anywhere; }
 .reason { padding-left: 12px; border-left: 4px solid var(--sun); overflow-wrap: anywhere; }
-.link { display: inline-flex; align-items: center; gap: 4px; color: var(--act); text-decoration: underline; text-underline-offset: 3px; }
+.link { display: inline-flex; align-items: center; gap: 4px; color: var(--act-text); text-decoration: underline; text-underline-offset: 3px; }
 .link .ico { width: 14px; height: 14px; }
 .turn { display: grid; gap: 10px; padding: 16px; border: 2px solid var(--line); border-radius: 4px; background: var(--sun-wash); box-shadow: 5px 5px 0 var(--shadow); }
 .step { display: grid; gap: 10px; padding: 14px; border: 2px solid var(--line); border-radius: 4px; }
@@ -157,7 +162,7 @@ body:not(.help) #sub, body:not(.help) .col-head > .t-p-mini, body:not(.help) .tu
 .nav .right { display: flex; gap: 8px; align-items: center; }
 .help-btn { width: 38px; height: 38px; border: 2px solid var(--line); border-radius: 999px; font: 700 16px/1 var(--display); }
 .help-btn:hover { background: var(--wash); }
-.help-btn[aria-pressed="true"] { background: var(--sun); color: #10201c; }
+.help-btn[aria-pressed="true"] { background: var(--act); color: #24121f; }
 .step > p.warn { color: var(--bad); }
 .s-resolvido .col-head { border-bottom-color: var(--ok); }
 .s-resolvido .col-head .count { background: var(--ok); }
@@ -198,18 +203,19 @@ const median = (xs) => { const a = xs.slice().sort((x, y) => x - y); return a.le
 function health() {
   const waiting = cases.filter((c) => open(c) && c.waiting);
   const oldest = waiting.map((c) => c.receivedAt).sort()[0];
-  const human = cases.flatMap((c) => c.decisions || []);
-  const timed = human.filter((d) => typeof d.seconds === "number");
-  const sent = human.filter((d) => typeof d.edited === "boolean");
-  const pct = (n, t) => (t ? `${Math.round((100 * n) / t)}%` : "sem dados");
-  const med = median(timed.map((d) => d.seconds));
-  $("#health").innerHTML = `<strong>${waiting.length} ${waiting.length === 1 ? "pedido espera" : "pedidos esperam"} decisão</strong>
-    <span class="item">mais antigo: <b>${oldest ? "há " + ageOf(oldest) : "nenhum"}</b></span>
-    <span class="item" title="Tempo entre abrir o pedido e decidir">tempo de decisão (mediana): <b>${med === null ? "sem dados" : med + " s"}</b></span>
-    <span class="item" title="Decisões tomadas em menos de 10 segundos">em menos de 10 s: <b>${pct(timed.filter((d) => d.seconds < 10).length, timed.length)}</b></span>
-    <span class="item" title="Textos sugeridos pelo agente enviados sem nenhuma alteração">enviadas sem editar: <b>${pct(sent.filter((d) => !d.edited).length, sent.length)}</b></span>
-
-    <button class="chip t-mono-bold" aria-pressed="${showClosed}" id="closed">${showClosed ? "Ver abertos" : "Ver fechados"}</button>`;
+  const all = cases.flatMap((c) => c.decisions || []);
+  const timed = all.filter((d) => typeof d.seconds === "number");
+  const sent = all.filter((d) => typeof d.edited === "boolean");
+  const fast = timed.filter((d) => d.seconds < 10).length;
+  const untouched = sent.filter((d) => !d.edited).length;
+  // Said the way a person would say it, and only when there is something to say.
+  const how = [];
+  if (timed.length) how.push(`${fast} de ${timed.length} decisões foram tomadas em menos de 10 segundos`);
+  if (sent.length) how.push(`${untouched} de ${sent.length} mensagens saíram sem ninguém mexer no texto do agente`);
+  $("#health").innerHTML = `<strong>${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "pedido espera" : "pedidos esperam"} você` : "Nada esperando você agora"}</strong>
+    ${oldest ? `<span class="item">o mais antigo chegou há <b>${ageOf(oldest)}</b></span>` : ""}
+    <button class="chip t-mono-bold" aria-pressed="${showClosed}" id="closed">${showClosed ? "Ver abertos" : "Ver fechados"}</button>
+    ${how.length ? `<span class="how">${how.join(" · ")}.</span>` : ""}`;
   $("#closed").onclick = () => { showClosed = !showClosed; render(); };
 }
 
@@ -254,14 +260,25 @@ function render() {
   document.querySelectorAll(".card").forEach((el) => (el.onclick = () => show(el.dataset.id)));
 }
 const when = (iso) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const MODULE_NAMES = { survey: "Pesquisa", rituals: "Rituais", support: "Suporte", jornada: "Jornada", "performance-cycle": "Ciclo de performance", objectives: "Objetivos", results: "Metas e acordos", documents: "Documentos", library: "Biblioteca", lms: "Cursos", calendar: "Calendário", carreira: "Carreira", feedback: "Feedback", skills: "Skills", mentorias: "Mentorias", onboarding: "Onboarding", pdi: "PDI", projetos: "Projetos", evolution: "Evolução", messaging: "Mensagens", email: "E-mail", "ask-kipon": "Ask Kipon", alocacao: "Alocação", psychographics: "Comportamental", creditas: "Creditas", mb: "Mercado Bitcoin", "ciclo-elo": "Performa (Elo)", "sem-parar": "Sem Parar", "apuracao-lavvi": "Apuração Lavvi", "ai-assessment-blip": "AI Assessment (Blip)" };
+const moduleName = (m) => (!m || m === "desconhecido" ? "Módulo não identificado" : MODULE_NAMES[m] || m);
+const STATE_NAMES = { duvida: "Não tenho certeza", ambiguo: "Ambíguo", existe: "Já existe", resolvido: "Resolvido" };
+// A Slack user id says nothing to a person; show it only when it is a name.
+const person = (c) => (/^[UW][A-Z0-9]{6,}$/.test(c.requester || "") ? "Alguém" : c.requester || "Alguém");
+function nextStep(c) {
+  if (!c.waiting) return c.status === "fechado" ? "Fechado" : "O agente está lendo";
+  if (c.status === "aguardando_cliente") return "Esperando resposta";
+  if (c.verdict === "resolvido") return c.deploy === "prod" ? "Avisar" : c.gates?.reproduced && c.gates?.checksPassed ? "Autorizar deploy" : "Ver o que falhou";
+  return { duvida: "Decidir", ambiguo: "Perguntar", existe: "Responder" }[c.verdict] || "Abrir";
+}
+// Read top to bottom the way someone would ask: who, since when, what they need, why it stopped, what I do.
 function card(c) {
   return `<button class="card s-${c.verdict}" data-id="${c.id}">
-    <span class="tags"><span class="tag t-label">${esc(c.module || "sem módulo")}</span><span class="origin t-mono">${ic(c.source === "slack" ? "slack" : "concierge")}${c.source === "slack" ? "Slack" : "Concierge"}</span></span>
+    <span class="who"><b>${esc(person(c))}</b><span class="t-p-mini muted">${esc(c.client === "desconhecido" ? "" : c.client)}</span><span class="age t-p-mini">há ${ageOf(c.receivedAt)}</span></span>
     <span class="title t-h-sm">${esc(c.understood || c.message).slice(0, 140)}</span>
-    <span class="why t-p-mini">${esc(c.reason || "Em triagem…")}</span>
-    <span class="meta t-mono"><span>${ic("company")}${esc(c.client)}</span><span>${ic("user")}${esc(c.requester)}</span><span>${ic("clock")}há ${ageOf(c.receivedAt)}</span></span>
-    <span class="foot">${c.verdict === "resolvido" ? `<span class="env t-mono ${c.deploy === "prod" ? "on" : ""}">${c.deploy === "prod" ? "em produção" : "em staging"}</span>` : c.status === "aguardando_cliente" ? `<span class="t-mono muted">aguardando quem pediu</span>` : "<span></span>"}
-      <span class="cta t-mono-bold">${c.waiting ? "Abrir" : "Processando"}${ic("arrow")}</span></span></button>`;
+    <span class="why t-p-mini">${c.reason ? `<b>${c.verdict === "resolvido" ? "O que foi feito:" : "Por que parou:"}</b> ${esc(c.reason)}` : "O agente ainda está lendo."}</span>
+    <span class="foot"><span class="tags"><span class="tag t-label">${esc(moduleName(c.module))}</span>${c.verdict === "resolvido" ? `<span class="env t-mono ${c.deploy === "prod" ? "on" : ""}">${c.deploy === "prod" ? "em produção" : "em staging"}</span>` : ""}</span>
+      <span class="cta t-mono-bold">${esc(nextStep(c))}${c.waiting ? ic("arrow") : ""}</span></span></button>`;
 }
 const gate = (ok, label) => `<li class="t-p-small">${ic(ok ? "resolvido" : "close")}${label}</li>`;
 function show(id) {
@@ -292,14 +309,14 @@ function show(id) {
     }
   }
   const p = $("#panel");
-  p.innerHTML = `<div class="p-top"><span class="status t-mono-bold">${esc(c.verdict || "em triagem")}</span><span class="tag t-label">${esc(c.module || "sem módulo")}</span><button class="icon-btn close" id="x" aria-label="Fechar" title="Fechar">${ic("close", "ico-md")}</button></div>
-    <div class="sec"><span class="meta t-mono"><span>${ic("company")}${esc(c.client)}</span><span>${ic("user")}${esc(c.requester)}</span><span>${ic("clock")}${when(c.receivedAt)}</span><span>${c.id}</span></span></div>
+  p.innerHTML = `<div class="p-top"><span class="status t-mono-bold">${esc(STATE_NAMES[c.verdict] || "Em leitura")}</span><span class="tag t-label">${esc(moduleName(c.module))}</span><button class="icon-btn close" id="x" aria-label="Fechar" title="Fechar">${ic("close", "ico-md")}</button></div>
+    <div class="sec"><span class="meta t-mono"><span>${ic("user")}${esc(person(c))}</span>${c.client === "desconhecido" ? "" : `<span>${ic("company")}${esc(c.client)}</span>`}<span>${ic("clock")}${when(c.receivedAt)}</span><span>${ic(c.source === "slack" ? "slack" : "concierge")}${c.source === "slack" ? "Slack" : "Concierge"}</span></span></div>
     ${c.lastError ? `<div class="sec"><p class="reason t-p-small" style="border-left-color:var(--red)">${esc(c.lastError)}</p></div>` : ""}
     <div class="sec"><span class="t-label">O que pediram${(c.messages || []).length > 1 ? ` · ${c.messages.length} mensagens` : ""}</span>${((c.messages || []).length ? c.messages : [{ text: c.message, at: c.receivedAt }]).map((m) => `<div class="quote t-p-small"><span class="t-mono muted">${when(m.at)}</span><br>${esc(m.text)}</div>`).join("")}</div>
     ${s ? `<div class="sec"><span class="t-label">${ic("analytics")}Última sessão no PostHog</span><div class="ph"><span class="t-mono">${esc(s.start)} – ${esc(s.end)}</span><ol class="path t-mono">${s.paths.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       <ul class="signals"><li class="t-p-small">${ic("click")}${s.rageclicks} rage clicks</li><li class="t-p-small">${ic("bug")}${s.exceptions} erros capturados</li></ul><a class="link t-mono-bold" href="${esc(s.replayUrl)}" target="_blank" rel="noopener">${ic("play")}Assistir gravação</a></div></div>` : ""}
     <div class="sec"><span class="t-label">O que entendeu <span class="agent">${ic("agent")}agente</span></span><p class="t-p-small">${esc(c.understood || "—")}</p></div>
-    <div class="sec"><span class="t-label">Por que parou <span class="agent">${ic("agent")}agente</span></span><p class="reason t-p-small">${esc(c.reason || "—")}</p>${c.prUrl ? `<a class="link t-mono-bold" href="${esc(c.prUrl)}" target="_blank" rel="noopener">${ic("pr")}Ver PR</a>` : ""}</div>
+    <div class="sec"><span class="t-label">${c.verdict === "resolvido" ? "O que foi feito" : "Por que parou"} <span class="agent">${ic("agent")}agente</span></span><p class="reason t-p-small">${esc(c.reason || "—")}</p>${c.prUrl ? `<a class="link t-mono-bold" href="${esc(c.prUrl)}" target="_blank" rel="noopener">${ic("pr")}Ver PR</a>` : ""}</div>
     ${c.gates && c.gates.isBug ? `<div class="sec"><span class="t-label">Sensores</span><ul class="signals">${gate(c.gates.isBug, "Classificado como defeito")}${gate(c.gates.reproduced, "Defeito reproduzido por teste" + (c.reproduction ? `: ${esc(c.reproduction)}` : ""))}${gate(c.gates.checksPassed, "Checagens do repositório verdes")}</ul></div>` : ""}
     ${turn}
     <div class="sec"><span class="t-label">Decisões</span><ul class="timeline">${(c.decisions || []).map((d) => `<li><span class="dot"></span><span class="t-p-mini"><span class="t-mono muted">${when(d.at)}</span> · ${esc(d.by)} · ${esc(d.action)}${typeof d.seconds === "number" ? ` · em ${d.seconds} s` : ""}${d.edited === false ? " · sem editar" : ""}${d.note ? ` · “${esc(d.note)}”` : ""}</span></li>`).join("") || `<li class="t-p-mini muted">Nenhuma ainda</li>`}</ul></div>`;
