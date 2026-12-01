@@ -6,37 +6,23 @@
 <title>manasflows</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Instrument+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <style>
-/* manasflows: its own look. Plum ink on warm paper with the pink the team likes for action and
-   attention; hard-edged cards with a pink offset shadow; grotesque display type, mono for facts. */
+/* manasflows skins: an animal print paired with one colour. The print is a trim, the colour is the
+   action; everything else stays quiet. Zebra is the default. */
+:root, :root[data-skin="zebra"] { --paper: #fafaf7; --surface: #ffffff; --ink: #111311; --soft: #585c55; --faint: #989c93; --line: #111311; --hair: #e4e6dd; --wash: #f1f2ec; --act: #b8f400; --act-ink: #111311; --act-text: #4a6400; --act-wash: #edfbc4; --sun: #b8f400; --sun-wash: #edfbc4; --ok: #0c7a43; --ok-wash: #d6f5e3; --bad: #c8321f; --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='36' viewBox='0 0 48 36'%3E%3Crect width='48' height='36' fill='%23fbfbf8'/%3E%3Cg fill='none' stroke='%23111311' stroke-linecap='round'%3E%3Cpath d='M-6 6 C8 0 16 12 30 6 S46 2 56 7' stroke-width='5'/%3E%3Cpath d='M-6 19 C6 14 18 25 28 19 S44 13 56 20' stroke-width='6'/%3E%3Cpath d='M-6 31 C10 26 20 37 32 31 S48 27 56 32' stroke-width='4'/%3E%3Cpath d='M14 12 C20 10 24 13 30 12' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E"); color-scheme: light; }
+:root[data-skin="bambi"] { --paper: #fbf6ef; --surface: #fffdf9; --ink: #3a281b; --soft: #75614f; --faint: #a8957f; --line: #3a281b; --hair: #ecdfce; --wash: #f5ebdd; --act: #d7a877; --act-ink: #3a281b; --act-text: #8a5626; --act-wash: #f4e4d0; --sun: #d7a877; --sun-wash: #f4e4d0; --ok: #0c7a43; --ok-wash: #d6f5e3; --bad: #c8321f; --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='40' viewBox='0 0 44 40'%3E%3Crect width='44' height='40' fill='%23b58456'/%3E%3Cg fill='%23f6ead9'%3E%3Cellipse cx='8' cy='9' rx='4.5' ry='3.5'/%3E%3Cellipse cx='28' cy='6' rx='3' ry='2.4'/%3E%3Cellipse cx='37' cy='20' rx='4' ry='3.2'/%3E%3Cellipse cx='18' cy='24' rx='3.4' ry='2.8'/%3E%3Cellipse cx='6' cy='33' rx='2.6' ry='2.2'/%3E%3Cellipse cx='29' cy='35' rx='4.2' ry='3'/%3E%3C/g%3E%3C/svg%3E"); color-scheme: light; }
+:root[data-skin="croc"] { --paper: #f7f8f1; --surface: #ffffff; --ink: #1c2b1f; --soft: #55655a; --faint: #93a096; --line: #1c2b1f; --hair: #dfe5d8; --wash: #eef1e6; --act: #f4ec5c; --act-ink: #1c2b1f; --act-text: #556212; --act-wash: #fbf8c4; --sun: #f4ec5c; --sun-wash: #fbf8c4; --ok: #0c7a43; --ok-wash: #d6f5e3; --bad: #c8321f; --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='32' viewBox='0 0 40 32'%3E%3Crect width='40' height='32' fill='%231c2b1f'/%3E%3Cg fill='%233f5a3c'%3E%3Crect x='2' y='2' width='16' height='12' rx='4'/%3E%3Crect x='22' y='2' width='16' height='12' rx='4'/%3E%3Crect x='-8' y='18' width='16' height='12' rx='4'/%3E%3Crect x='12' y='18' width='16' height='12' rx='4'/%3E%3Crect x='32' y='18' width='16' height='12' rx='4'/%3E%3C/g%3E%3C/svg%3E"); color-scheme: light; }
+:root[data-skin="snake"] { --paper: #f9f5f4; --surface: #ffffff; --ink: #2a0f17; --soft: #6d5258; --faint: #a48d92; --line: #2a0f17; --hair: #eadcdf; --wash: #f4e9eb; --act: #6a1029; --act-ink: #fff6f4; --act-text: #6a1029; --act-wash: #f3dde2; --sun: #6a1029; --sun-wash: #f3dde2; --ok: #0c7a43; --ok-wash: #d6f5e3; --bad: #c8321f; --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23efe6e2'/%3E%3Cg fill='none' stroke='%232a0f17' stroke-width='1.6'%3E%3Cpath d='M16 0 L32 16 L16 32 L0 16 Z'/%3E%3Cpath d='M16 8 L24 16 L16 24 L8 16 Z'/%3E%3C/g%3E%3Cg fill='%235a0f24'%3E%3Ccircle cx='16' cy='16' r='2.4'/%3E%3Ccircle cx='0' cy='0' r='2.4'/%3E%3Ccircle cx='32' cy='0' r='2.4'/%3E%3Ccircle cx='0' cy='32' r='2.4'/%3E%3Ccircle cx='32' cy='32' r='2.4'/%3E%3C/g%3E%3C/svg%3E"); color-scheme: light; }
+@media (prefers-color-scheme: dark) {
+  :root, :root[data-skin="zebra"] { --paper: #0f100e; --surface: #181a16; --ink: #f4f5ef; --soft: #b3b7ac; --faint: #787c72; --line: #f4f5ef; --hair: #2b2e27; --wash: #1f211c; --act: #c4f82a; --act-ink: #0f100e; --act-text: #c4f82a; --act-wash: #28330a; --sun: #c4f82a; --sun-wash: #28330a; --ok: #5fd699; --ok-wash: #103322; --bad: #ff8a78; --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='36' viewBox='0 0 48 36'%3E%3Crect width='48' height='36' fill='%23fbfbf8'/%3E%3Cg fill='none' stroke='%23111311' stroke-linecap='round'%3E%3Cpath d='M-6 6 C8 0 16 12 30 6 S46 2 56 7' stroke-width='5'/%3E%3Cpath d='M-6 19 C6 14 18 25 28 19 S44 13 56 20' stroke-width='6'/%3E%3Cpath d='M-6 31 C10 26 20 37 32 31 S48 27 56 32' stroke-width='4'/%3E%3Cpath d='M14 12 C20 10 24 13 30 12' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E"); color-scheme: dark; }
+  :root[data-skin="bambi"] { --paper: #1b130d; --surface: #251b13; --ink: #f7ecde; --soft: #c9b49c; --faint: #8b7762; --line: #f7ecde; --hair: #3a2c20; --wash: #2c2118; --act: #deb184; --act-ink: #1b130d; --act-text: #e6bf97; --act-wash: #3d2b1a; --sun: #deb184; --sun-wash: #3d2b1a; --ok: #5fd699; --ok-wash: #103322; --bad: #ff8a78; --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='40' viewBox='0 0 44 40'%3E%3Crect width='44' height='40' fill='%23b58456'/%3E%3Cg fill='%23f6ead9'%3E%3Cellipse cx='8' cy='9' rx='4.5' ry='3.5'/%3E%3Cellipse cx='28' cy='6' rx='3' ry='2.4'/%3E%3Cellipse cx='37' cy='20' rx='4' ry='3.2'/%3E%3Cellipse cx='18' cy='24' rx='3.4' ry='2.8'/%3E%3Cellipse cx='6' cy='33' rx='2.6' ry='2.2'/%3E%3Cellipse cx='29' cy='35' rx='4.2' ry='3'/%3E%3C/g%3E%3C/svg%3E"); color-scheme: dark; }
+  :root[data-skin="croc"] { --paper: #0e1610; --surface: #162019; --ink: #eef3e8; --soft: #aebaa9; --faint: #74826f; --line: #eef3e8; --hair: #26342a; --wash: #1b271e; --act: #f6ef78; --act-ink: #0e1610; --act-text: #f6ef78; --act-wash: #34351a; --sun: #f6ef78; --sun-wash: #34351a; --ok: #5fd699; --ok-wash: #103322; --bad: #ff8a78; --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='32' viewBox='0 0 40 32'%3E%3Crect width='40' height='32' fill='%231c2b1f'/%3E%3Cg fill='%233f5a3c'%3E%3Crect x='2' y='2' width='16' height='12' rx='4'/%3E%3Crect x='22' y='2' width='16' height='12' rx='4'/%3E%3Crect x='-8' y='18' width='16' height='12' rx='4'/%3E%3Crect x='12' y='18' width='16' height='12' rx='4'/%3E%3Crect x='32' y='18' width='16' height='12' rx='4'/%3E%3C/g%3E%3C/svg%3E"); color-scheme: dark; }
+  :root[data-skin="snake"] { --paper: #14090c; --surface: #1f1014; --ink: #f6eaec; --soft: #c5a9b0; --faint: #876b72; --line: #f6eaec; --hair: #38222a; --wash: #2a171d; --act: #d2476a; --act-ink: #14090c; --act-text: #ee8aa3; --act-wash: #3d1622; --sun: #d2476a; --sun-wash: #3d1622; --ok: #5fd699; --ok-wash: #103322; --bad: #ff8a78; --print: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23efe6e2'/%3E%3Cg fill='none' stroke='%232a0f17' stroke-width='1.6'%3E%3Cpath d='M16 0 L32 16 L16 32 L0 16 Z'/%3E%3Cpath d='M16 8 L24 16 L16 24 L8 16 Z'/%3E%3C/g%3E%3Cg fill='%235a0f24'%3E%3Ccircle cx='16' cy='16' r='2.4'/%3E%3Ccircle cx='0' cy='0' r='2.4'/%3E%3Ccircle cx='32' cy='0' r='2.4'/%3E%3Ccircle cx='0' cy='32' r='2.4'/%3E%3Ccircle cx='32' cy='32' r='2.4'/%3E%3C/g%3E%3C/svg%3E"); color-scheme: dark; }
+}
 :root {
-  --paper: #fbf6f9; --surface: #ffffff; --ink: #24121f; --soft: #6b5564; --faint: #a08d99;
-  --line: #24121f; --hair: #ead9e3; --wash: #f6eaf1;
-  --act: #f546dc; --act-ink: #24121f; --act-text: #b3128f; --act-wash: #fde8f8;
-  --sun: #f546dc; --sun-wash: #fde8f8;
-  --ok: #0c7a43; --ok-wash: #d6f5e3; --bad: #c8321f;
-  --shadow: #f546dc;
   --ease: cubic-bezier(.22, 1, .36, 1);
   --display: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
   --text: "Instrument Sans", system-ui, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --paper: #170d14; --surface: #211320; --ink: #f7eef4; --soft: #c3adbb; --faint: #8a7482;
-    --line: #f7eef4; --hair: #3b2836; --wash: #2a1a27;
-    --act: #f764e1; --act-ink: #170d14; --act-text: #f98be8; --act-wash: #3c1937;
-    --sun: #f764e1; --sun-wash: #3c1937;
-    --ok: #5fd699; --ok-wash: #103322; --bad: #ff8a78;
-    --shadow: #f764e1; color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --paper: #170d14; --surface: #211320; --ink: #f7eef4; --soft: #c3adbb; --faint: #8a7482;
-  --line: #f7eef4; --hair: #3b2836; --wash: #2a1a27;
-  --act: #f764e1; --act-ink: #170d14; --act-text: #f98be8; --act-wash: #3c1937;
-  --sun: #f764e1; --sun-wash: #3c1937;
-  --ok: #5fd699; --ok-wash: #103322; --bad: #ff8a78;
-  --shadow: #f764e1; color-scheme: dark;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -60,7 +46,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .gutter { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
 .nav { display: flex; align-items: center; gap: 12px; padding-block: 16px; border-bottom: 1px solid var(--hair); background: var(--paper); }
 .wordmark { font: 800 24px/1 var(--display); letter-spacing: -.03em; }
-.wordmark i { font-style: normal; color: var(--act); }
+.wordmark i { font-style: normal; color: var(--act-text); }
 .nav .sep, .nav .app { display: none; }
 .nav .right { margin-left: auto; }
 
@@ -89,7 +75,7 @@ main { padding-block: 32px 72px; }
 button.chip:hover { background: var(--wash); }
 .chip[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .chip .n { font-variant-numeric: tabular-nums; padding: 0 6px; border-radius: 999px; background: var(--wash); color: var(--ink); }
-.chip[aria-pressed="true"] .n { background: var(--act); color: #24121f; }
+.chip[aria-pressed="true"] .n { background: var(--act); color: var(--act-ink); }
 
 .board { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; align-items: start; }
 @media (max-width: 1180px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -130,7 +116,7 @@ body.fresh .card { animation: rise 420ms var(--ease) both; animation-delay: calc
 .env { padding: 2px 8px; border-radius: 999px; border: 1px solid var(--hair); color: var(--soft); }
 .env.on { border-color: var(--ok); color: var(--ok); background: var(--ok-wash); }
 
-.overlay { position: fixed; inset: 0; background: color-mix(in srgb, #24121f 55%, transparent); z-index: 20; opacity: 0; pointer-events: none; transition: opacity 280ms var(--ease); }
+.overlay { position: fixed; inset: 0; background: color-mix(in srgb, #000 45%, transparent); z-index: 20; opacity: 0; pointer-events: none; transition: opacity 280ms var(--ease); }
 body.open .overlay { opacity: 1; pointer-events: auto; }
 .panel { position: fixed; z-index: 21; top: 0; bottom: 0; right: 0; width: min(520px, 100%); overflow-y: auto; display: grid; align-content: start; gap: 22px;
   padding: calc(22px + env(safe-area-inset-top, 0px)) max(22px, env(safe-area-inset-right, 0px)) calc(32px + env(safe-area-inset-bottom, 0px)) 22px;
@@ -177,9 +163,20 @@ textarea:disabled { background: var(--wash); }
 /* Explanations stay out of the way until someone turns the "?" on. A warning is not an explanation. */
 body:not(.help) #sub, body:not(.help) .col-head > .t-p-mini, body:not(.help) .turn > p, body:not(.help) .step > p:not(.warn) { display: none; }
 .nav .right { display: flex; gap: 8px; align-items: center; }
+.skin[data-skin="zebra"] { --p: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='36' viewBox='0 0 48 36'%3E%3Crect width='48' height='36' fill='%23fbfbf8'/%3E%3Cg fill='none' stroke='%23111311' stroke-linecap='round'%3E%3Cpath d='M-6 6 C8 0 16 12 30 6 S46 2 56 7' stroke-width='5'/%3E%3Cpath d='M-6 19 C6 14 18 25 28 19 S44 13 56 20' stroke-width='6'/%3E%3Cpath d='M-6 31 C10 26 20 37 32 31 S48 27 56 32' stroke-width='4'/%3E%3Cpath d='M14 12 C20 10 24 13 30 12' stroke-width='2.5'/%3E%3C/g%3E%3C/svg%3E"); --c: #b8f400; }
+.skin[data-skin="bambi"] { --p: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='40' viewBox='0 0 44 40'%3E%3Crect width='44' height='40' fill='%23b58456'/%3E%3Cg fill='%23f6ead9'%3E%3Cellipse cx='8' cy='9' rx='4.5' ry='3.5'/%3E%3Cellipse cx='28' cy='6' rx='3' ry='2.4'/%3E%3Cellipse cx='37' cy='20' rx='4' ry='3.2'/%3E%3Cellipse cx='18' cy='24' rx='3.4' ry='2.8'/%3E%3Cellipse cx='6' cy='33' rx='2.6' ry='2.2'/%3E%3Cellipse cx='29' cy='35' rx='4.2' ry='3'/%3E%3C/g%3E%3C/svg%3E"); --c: #d7a877; }
+.skin[data-skin="croc"] { --p: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='32' viewBox='0 0 40 32'%3E%3Crect width='40' height='32' fill='%231c2b1f'/%3E%3Cg fill='%233f5a3c'%3E%3Crect x='2' y='2' width='16' height='12' rx='4'/%3E%3Crect x='22' y='2' width='16' height='12' rx='4'/%3E%3Crect x='-8' y='18' width='16' height='12' rx='4'/%3E%3Crect x='12' y='18' width='16' height='12' rx='4'/%3E%3Crect x='32' y='18' width='16' height='12' rx='4'/%3E%3C/g%3E%3C/svg%3E"); --c: #f4ec5c; }
+.skin[data-skin="snake"] { --p: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23efe6e2'/%3E%3Cg fill='none' stroke='%232a0f17' stroke-width='1.6'%3E%3Cpath d='M16 0 L32 16 L16 32 L0 16 Z'/%3E%3Cpath d='M16 8 L24 16 L16 24 L8 16 Z'/%3E%3C/g%3E%3Cg fill='%235a0f24'%3E%3Ccircle cx='16' cy='16' r='2.4'/%3E%3Ccircle cx='0' cy='0' r='2.4'/%3E%3Ccircle cx='32' cy='0' r='2.4'/%3E%3Ccircle cx='0' cy='32' r='2.4'/%3E%3Ccircle cx='32' cy='32' r='2.4'/%3E%3C/g%3E%3C/svg%3E"); --c: #6a1029; }
+.skins { display: inline-flex; gap: 6px; margin-right: 6px; }
+.skin { width: 24px; height: 24px; border-radius: 999px; border: 1px solid var(--hair); background: linear-gradient(90deg, transparent 50%, var(--c) 50%), var(--p) center / 28px; transition: transform 180ms var(--ease), outline-color 180ms var(--ease); outline: 2px solid transparent; outline-offset: 2px; }
+.skin:hover { transform: scale(1.1); }
+.skin[aria-pressed="true"] { outline-color: var(--ink); }
+body::before { content: ""; display: block; height: 10px; background: var(--print) center / auto 100%; }
+.todo { position: relative; overflow: hidden; padding-left: 78px !important; }
+.todo::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 62px; background: var(--print) center; }
 .help-btn { width: 38px; height: 38px; border: 1px solid var(--hair); border-radius: 999px; font: 700 16px/1 var(--display); }
 .help-btn:hover { background: var(--wash); }
-.help-btn[aria-pressed="true"] { background: var(--act); color: #24121f; }
+.help-btn[aria-pressed="true"] { background: var(--act); color: var(--act-ink); }
 .step > p.warn { color: var(--bad); }
 .s-resolvido .col-head { border-bottom-color: var(--ok); }
 .s-resolvido .col-head .count { background: var(--ok); }
@@ -187,7 +184,7 @@ body:not(.help) #sub, body:not(.help) .col-head > .t-p-mini, body:not(.help) .tu
 </head>
 <body>
 <header class="nav gutter"><span class="wordmark">manas<i>~</i>flows</span>
-  <div class="right"><button class="help-btn" id="help" aria-pressed="false" aria-label="Mostrar explicações" title="Mostrar explicações">?</button><button class="btn t-mono-bold" id="who"></button></div></header>
+  <div class="right"><span class="skins"><button class="skin" data-skin="zebra" aria-pressed="false" aria-label="Zebra e lime green" title="Zebra e lime green"></button><button class="skin" data-skin="bambi" aria-pressed="false" aria-label="Bambi e toasted almond" title="Bambi e toasted almond"></button><button class="skin" data-skin="croc" aria-pressed="false" aria-label="Croc e lemon sorbet" title="Croc e lemon sorbet"></button><button class="skin" data-skin="snake" aria-pressed="false" aria-label="Snake e black cherry" title="Snake e black cherry"></button></span><button class="help-btn" id="help" aria-pressed="false" aria-label="Mostrar explicações" title="Mostrar explicações">?</button><button class="btn t-mono-bold" id="who"></button></div></header>
 <main class="gutter"><div class="page">
   <header class="page-head"><div class="row"><span class="ico ico-lg" id="h-ico"></span><h1 class="t-page heading">O que precisa de uma de nós</h1></div>
     <p class="t-p-small muted" id="sub">O agente leu, não teve certeza e parou. Cada cartão diz por quê.</p></header>
@@ -333,7 +330,7 @@ function show(id, dir = 1) {
   const p = $("#panel");
   p.innerHTML = `<div class="p-top"><span class="status t-mono-bold">${esc(STATE_NAMES[c.verdict] || "Em leitura")}</span><span class="tag t-label">${esc(moduleName(c.module))}</span><span class="pager t-mono"><button class="icon-btn back" id="prev" aria-label="Pedido anterior" title="Pedido anterior" ${at <= 0 ? "disabled" : ""}>${ic("arrow", "ico-md")}</button>${at + 1} de ${q.length}<button class="icon-btn" id="next" aria-label="Próximo pedido" title="Próximo pedido" ${at >= q.length - 1 ? "disabled" : ""}>${ic("arrow", "ico-md")}</button></span><button class="icon-btn close" id="x" aria-label="Fechar" title="Fechar">${ic("close", "ico-md")}</button></div>
     <div class="sec"><span class="meta t-mono"><span>${ic("user")}${esc(person(c))}</span>${c.client === "desconhecido" ? "" : `<span>${ic("company")}${esc(c.client)}</span>`}<span>${ic("clock")}${when(c.receivedAt)}</span><span>${ic(c.source === "slack" ? "slack" : "concierge")}${c.source === "slack" ? "Slack" : "Concierge"}</span></span></div>
-    ${c.lastError ? `<div class="sec"><p class="reason t-p-small" style="border-left-color:var(--red)">${esc(c.lastError)}</p></div>` : ""}
+    ${c.lastError ? `<div class="sec"><p class="reason t-p-small" style="border-left-color:var(--bad)">${esc(c.lastError)}</p></div>` : ""}
     <div class="sec"><span class="t-label">O que pediram${(c.messages || []).length > 1 ? ` · ${c.messages.length} mensagens` : ""}</span>${((c.messages || []).length ? c.messages : [{ text: c.message, at: c.receivedAt }]).map((m) => `<div class="quote t-p-small"><span class="t-mono muted">${when(m.at)}</span><br>${esc(m.text)}</div>`).join("")}</div>
     ${s ? `<div class="sec"><span class="t-label">${ic("analytics")}Última sessão no PostHog</span><div class="ph"><span class="t-mono">${esc(s.start)} – ${esc(s.end)}</span><ol class="path t-mono">${s.paths.map((x) => `<li>${esc(x)}</li>`).join("")}</ol>
       <ul class="signals"><li class="t-p-small">${ic("click")}${s.rageclicks} rage clicks</li><li class="t-p-small">${ic("bug")}${s.exceptions} erros capturados</li></ul><a class="link t-mono-bold" href="${esc(s.replayUrl)}" target="_blank" rel="noopener">${ic("play")}Assistir gravação</a></div></div>` : ""}
@@ -374,6 +371,9 @@ async function decide(action) {
     setTimeout(async () => { try { const fresh = await api("cases"); morph(() => { cases = fresh; render(); }); } catch {} }, 1500);
   } catch (e) { toast(e.message); $("#panel").querySelectorAll("[data-act]").forEach((b) => (b.disabled = false)); }
 }
+function setSkin(n) { document.documentElement.dataset.skin = n; try { localStorage.setItem("wa-skin", n); } catch {} document.querySelectorAll(".skin").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.skin === n))); }
+document.querySelectorAll(".skin").forEach((b) => (b.onclick = () => morph(() => setSkin(b.dataset.skin))));
+setSkin((() => { try { return localStorage.getItem("wa-skin"); } catch {} })() || "zebra");
 document.body.classList.add("fresh"); setTimeout(() => document.body.classList.remove("fresh"), 1200);
 load(); setInterval(() => { if (!current) load(); }, 30000);
 </script>
