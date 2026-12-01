@@ -401,17 +401,16 @@ const COLUMNS = [
 ];
 $("#h-ico").outerHTML = ic("painel", "ico-lg");
 let token = localStorage.getItem("wa-token") || "", me = localStorage.getItem("wa-me") || "";
-let cases = [], fClient = "Todos", current = null, openedAt = 0, showClosed = false;
+let cases = [], fClient = "Todos", current = null, openedAt = 0;
 const ageOf = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
 const median = (xs) => { const a = xs.slice().sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
 // Signals of rubber-stamping: decisions taken in seconds and suggested texts sent untouched.
 function health() {
   const waiting = cases.filter((c) => open(c) && c.waiting);
   const oldest = waiting.map((c) => c.receivedAt).sort()[0];
-  const human = cases.flatMap((c) => c.decisions || []).filter((d) => d.by !== "agente");
+  const human = cases.flatMap((c) => c.decisions || []);
   const timed = human.filter((d) => typeof d.seconds === "number");
   const sent = human.filter((d) => typeof d.edited === "boolean");
-  const auto = cases.flatMap((c) => c.decisions || []).filter((d) => d.by === "agente").length;
   const pct = (n, t) => (t ? `${Math.round((100 * n) / t)}%` : "sem dados");
   const med = median(timed.map((d) => d.seconds));
   $("#health").innerHTML = `<strong>${waiting.length} ${waiting.length === 1 ? "pedido espera" : "pedidos esperam"} decisão</strong>
@@ -419,9 +418,7 @@ function health() {
     <span class="item" title="Tempo entre abrir o pedido e decidir">tempo de decisão (mediana): <b>${med === null ? "sem dados" : med + " s"}</b></span>
     <span class="item" title="Decisões tomadas em menos de 10 segundos">em menos de 10 s: <b>${pct(timed.filter((d) => d.seconds < 10).length, timed.length)}</b></span>
     <span class="item" title="Textos sugeridos pelo agente enviados sem nenhuma alteração">enviadas sem editar: <b>${pct(sent.filter((d) => !d.edited).length, sent.length)}</b></span>
-    <span class="item">respondidos pelo agente: <b>${auto}</b></span>
-    <button class="chip t-mono-bold" aria-pressed="${showClosed}" id="closed">${showClosed ? "Ver abertos" : "Ver fechados"}</button>`;
-  $("#closed").onclick = () => { showClosed = !showClosed; render(); };
+`;
 }
 
 function ask() {
@@ -442,7 +439,6 @@ async function load() {
   try { cases = await api("cases"); render(); } catch (e) { toast(e.message); }
 }
 const open = (c) => c.status !== "fechado";
-const shown = (c) => (showClosed ? !open(c) : open(c));
 function render() {
   health();
   const clients = ["Todos", ...new Set(cases.map((c) => c.client))];
@@ -450,7 +446,7 @@ function render() {
   document.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => { fClient = b.dataset.c; render(); }));
   $("#board").innerHTML = COLUMNS.map((col) => {
     // Oldest first: the queue is worked in order, not by whatever is on top.
-    const list = cases.filter((c) => shown(c) && (c.verdict || "duvida") === col.id && (fClient === "Todos" || c.client === fClient)).sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
+    const list = cases.filter((c) => open(c) && (c.verdict || "duvida") === col.id && (fClient === "Todos" || c.client === fClient)).sort((a, b) => a.receivedAt.localeCompare(b.receivedAt));
     return `<div class="col s-${col.id}"><div class="col-head"><span class="name">${ic(col.icon, "ico-md")}<span class="t-h-sm">${col.title}</span><span class="count">${list.length}</span></span><span class="t-p-mini muted">Você: ${col.todo}</span></div>
       ${list.length ? list.map(card).join("") : `<div class="empty t-p-mini low">Nenhum pedido aqui</div>`}</div>`;
   }).join("");

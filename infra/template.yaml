@@ -16,9 +16,6 @@ Parameters:
   # Repository whose main branch may refresh the knowledge bundle (owner/name, exact casing).
   KnowledgeRepo: { Type: String, Default: Kipon-Co/Unique }
   FixEnabled: { Type: String, AllowedValues: ["true", "false"], Default: "false" }
-  # Lets the agent answer, without a person, a request for something the product already does,
-  # when the module documentation confirms it. Every such answer is recorded on the case.
-  AutoReplyExists: { Type: String, AllowedValues: ["true", "false"], Default: "false" }
   FixRepo: { Type: String, Default: "" }
   # Set to the FixResultUrl output after the first deploy; referencing the API directly would be a dependency loop.
   FixCallbackUrl: { Type: String, Default: "" }
@@ -210,7 +207,6 @@ Resources:
           MODEL_STRONG: !Ref ModelStrong
           MODEL_REGION: !Ref ModelRegion
           FIX_ENABLED: !Ref FixEnabled
-          AUTO_REPLY_EXISTS: !Ref AutoReplyExists
           KNOWLEDGE_BUCKET: !Ref KnowledgeBucket
           CONCIERGE_REPLY_URL: !Ref ConciergeReplyUrl
           POSTHOG_HOST: !Ref PosthogHost
@@ -283,7 +279,6 @@ Resources:
             Type: Choice
             Choices:
               - { Variable: $.stale, BooleanEquals: true, Next: Settle }
-              - { Variable: $.done, BooleanEquals: true, Next: Done }
               - { Variable: $.canFix, BooleanEquals: true, Next: TryFix }
             Default: WaitDecision
           TryFix:

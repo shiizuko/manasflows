@@ -52,9 +52,8 @@ Só com os dois verdes e um PR aberto o caso vira "resolvido". A API recusa auto
 
 ## Contra a decisão por carimbo
 
-Se toda decisão passa por uma pessoa e a fila cresce, a aprovação vira reflexo. O que existe para evitar isso:
+Toda decisão passa por uma pessoa: o agente nunca responde ao cliente sozinho. Se a fila cresce, a aprovação pode virar reflexo. O que existe para perceber e evitar isso:
 
-- **Menos casos para gente.** Com `AutoReplyExists=true`, o agente responde sozinho só o pedido de algo que o produto já faz, e só quando um modelo leu a documentação do módulo e confirmou. Vem desligado. Cada resposta automática fica registrada no caso, com autor "agente".
 - **Fila em ordem.** O painel mostra o mais antigo primeiro.
 - **Sinais medidos.** Cada decisão grava quanto tempo levou e se o texto sugerido foi editado. O painel mostra a mediana do tempo, a parcela decidida em menos de 10 segundos e a parcela enviada sem editar.
 - **Aprovação com conteúdo.** Autorizar deploy exige sensores verdes e uma nota do que foi conferido.
