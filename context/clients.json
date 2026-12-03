@@ -1,5 +1,7 @@
 [
-  { "name": "Creditas", "slug": "creditas", "slackChannels": [], "companyIds": [] },
-  { "name": "Elo", "slug": "elo", "slackChannels": [], "companyIds": [] },
-  { "name": "Mercado Bitcoin", "slug": "mercado-bitcoin", "slackChannels": [], "companyIds": [] }
+  { "name": "Creditas", "slug": "creditas", "slackChannels": [], "companyIds": ["401346ab-bc59-454f-8b9c-d3e4b2d09319"] },
+  { "name": "Elo", "slug": "elo", "slackChannels": [], "companyIds": ["2777595d-6756-4736-a14c-610663ee66d2"] },
+  { "name": "Mercado Bitcoin", "slug": "mercado-bitcoin", "slackChannels": [], "companyIds": ["12eedfd3-37f2-492c-9e69-4b81d1960431"] },
+  { "name": "Sem Parar", "slug": "sem-parar", "slackChannels": [], "companyIds": ["1cef53df-5e51-4f66-bfd6-0895ffba63aa"] },
+  { "name": "PX Ativos Judiciais", "slug": "pxativos", "slackChannels": [], "companyIds": ["5d210484-1bd0-4e2e-b138-dbc08e011461"] }
 ]
