@@ -189,13 +189,9 @@ button.chip:hover { background: var(--bg-hover); }
 .seen { color: var(--text-highlight); }
 
 /* side panel */
-.overlay { position: fixed; inset: 0; background: var(--bg-overlay); z-index: 20; }
-.panel { position: fixed; z-index: 21; top: calc(16px + env(safe-area-inset-top, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); right: max(16px, env(safe-area-inset-right, 0px));
-  width: min(480px, calc(100% - 32px)); background: var(--bg-default); border: 1px solid var(--stroke-default); border-radius: 16px; overflow-y: auto; padding: 24px; display: grid; align-content: start; gap: 20px;
-  box-shadow: 0 24px 48px -20px rgba(12,10,9,.35); }
 .p-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .p-top .close { margin-left: auto; }
-.panel h2 { color: var(--text-heading); }
+.mf-body h2 { color: var(--text-heading); }
 .sec { display: grid; gap: 8px; }
 .sec > .t-label { color: var(--text-low); display: flex; align-items: center; gap: 6px; }
 .agent { display: inline-flex; align-items: center; gap: 4px; text-transform: none; color: var(--text-highlight); background: var(--bg-hl-primary); padding: 2px 6px; border-radius: 4px; font: 600 11px/1.2 var(--font-ui); }
@@ -261,10 +257,6 @@ textarea { width: 100%; min-height: 104px; resize: vertical; border: 1px solid v
 .motion-fade-in { animation: motion-fade-in var(--motion-duration-base) var(--motion-ease-out); }
 .motion-rise-in { animation: motion-rise-in var(--motion-duration-base) var(--motion-ease-out); }
 .motion-shimmer { background-color: var(--bg-hover); background-image: linear-gradient(90deg, transparent 30%, color-mix(in srgb, var(--bg-default) 70%, transparent) 50%, transparent 70%); background-size: 200% 100%; animation: motion-shimmer var(--motion-duration-shimmer) linear infinite; }
-.overlay[data-state="open"] { animation: motion-fade-in var(--motion-dialog-overlay-duration) var(--motion-ease-in-out) both; }
-.overlay[data-state="closed"] { animation: motion-fade-out var(--motion-dialog-overlay-duration) var(--motion-ease-in-out) var(--motion-dialog-delay) both; }
-.panel[data-state="open"] { animation: motion-dialog-in var(--motion-dialog-duration) var(--motion-ease-in-out) var(--motion-dialog-delay) both; }
-.panel[data-state="closed"] { animation: motion-dialog-out var(--motion-dialog-exit-duration) var(--motion-ease-in-out) both; }
 .toast { animation: motion-rise-in var(--motion-duration-base) var(--motion-ease-out); }
 
 /* Reveal: skeleton shows first, then crossfades to the block; the skeleton never makes the block taller */
@@ -393,12 +385,55 @@ body.fresh .card { animation: motion-rise-in var(--motion-duration-base) var(--m
 .help-btn:hover { background: var(--bg-hover); }
 .help-btn[aria-pressed="true"] { background: var(--bg-hl-primary); border-color: var(--stroke-primary); color: var(--text-highlight); }
 body:not(.help) #sub, body:not(.help) .col-head > .t-p-mini, body:not(.help) .turn > p, body:not(.help) .step > p:not(.warn) { display: none; }
-.overlay { opacity: 0; pointer-events: none; transition: opacity var(--motion-dialog-overlay-duration) var(--motion-ease-in-out); }
-body.open .overlay { opacity: 1; pointer-events: auto; }
-.panel { opacity: 0; visibility: hidden; transform: translateY(var(--motion-dialog-rise)); transition: opacity var(--motion-dialog-exit-duration) var(--motion-ease-in-out), transform var(--motion-dialog-exit-duration) var(--motion-ease-in-out), visibility 0s var(--motion-dialog-exit-duration); }
-body.open .panel { opacity: 1; visibility: visible; transform: none; transition: opacity var(--motion-dialog-duration) var(--motion-ease-in-out), transform var(--motion-dialog-duration) var(--motion-ease-in-out), visibility 0s; }
 @keyframes swap { from { opacity: 0; transform: translateX(var(--from, 12px)); } }
-.panel > * { animation: swap var(--motion-duration-base) var(--motion-ease-out) both; }
+.mf-body > * { animation: swap var(--motion-duration-base) var(--motion-ease-out) both; }
+
+/* From Uiverse.io by imtausef - https://uiverse.io/imtausef/gentle-bird-29
+   MIT License, Copyright (c) boryanakrasteva (Boryana), imtausef (Muhammad Tauseef)
+   The card is the title bar of each case window. Classes carry an mf- prefix so they do not meet .card, .c or .browser here. */
+.mf-win { position: fixed; z-index: 21; display: flex; flex-direction: column; left: 0; top: 0; width: 520px; height: 640px;
+  background: var(--bg-default); border-radius: 7px; overflow: hidden; box-shadow: 0 24px 48px -20px rgba(12,10,9,.45), 0 0 0 1px rgb(255 239 255 / 15%);
+  transition: box-shadow .2s ease-out, border-radius .2s ease-out; animation: mf-open .26s cubic-bezier(.16, 1, .3, 1) both; }
+.mf-win.front { box-shadow: 0 30px 60px -18px rgba(12,10,9,.55), 0 0 0 1px var(--stroke-primary); }
+.mf-win.dragging { box-shadow: 0 40px 80px -20px rgba(12,10,9,.6), 0 0 0 1px var(--stroke-primary); will-change: transform; }
+.mf-win.anim { transition: left .32s cubic-bezier(.16, 1, .3, 1), top .32s cubic-bezier(.16, 1, .3, 1), width .32s cubic-bezier(.16, 1, .3, 1), height .32s cubic-bezier(.16, 1, .3, 1), box-shadow .2s, border-radius .2s; }
+.mf-win.snapped { border-radius: 10px; }
+.mf-win.min .mf-body, .mf-win.min .mf-rz { display: none; }
+.mf-win.closing { animation: mf-close .16s ease-in both; pointer-events: none; }
+@keyframes mf-open { from { opacity: 0; transform: scale(.94) translateY(8px); } }
+@keyframes mf-close { to { opacity: 0; transform: scale(.95); } }
+.mf-rz { position: absolute; z-index: 2; }
+.mf-rz[data-rz=n], .mf-rz[data-rz=s] { left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.mf-rz[data-rz=e], .mf-rz[data-rz=w] { top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.mf-rz[data-rz=n] { top: 0; } .mf-rz[data-rz=s] { bottom: 0; } .mf-rz[data-rz=e] { right: 0; } .mf-rz[data-rz=w] { left: 0; }
+.mf-rz[data-rz=ne], .mf-rz[data-rz=nw], .mf-rz[data-rz=se], .mf-rz[data-rz=sw] { width: 14px; height: 14px; }
+.mf-rz[data-rz=nw] { top: 0; left: 0; cursor: nwse-resize; } .mf-rz[data-rz=se] { bottom: 0; right: 0; cursor: nwse-resize; }
+.mf-rz[data-rz=ne] { top: 0; right: 0; cursor: nesw-resize; } .mf-rz[data-rz=sw] { bottom: 0; left: 0; cursor: nesw-resize; }
+#mf-snap { position: fixed; z-index: 20; pointer-events: none; border-radius: 10px; border: 1px solid var(--stroke-primary); background: color-mix(in srgb, var(--brand-primary) 14%, transparent);
+  backdrop-filter: blur(6px); opacity: 0; transform: scale(.98); transition: opacity .18s ease-out, transform .18s ease-out, left .22s cubic-bezier(.16, 1, .3, 1), top .22s cubic-bezier(.16, 1, .3, 1), width .22s cubic-bezier(.16, 1, .3, 1), height .22s cubic-bezier(.16, 1, .3, 1); }
+#mf-snap.on { opacity: 1; transform: none; }
+body.mf-busy, body.mf-busy * { user-select: none; }
+body.mf-busy iframe { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .mf-win, .mf-win.closing { animation: none; } .mf-win.anim, #mf-snap { transition: none; } }
+.mf-bar { display: flex; flex: none; background: #141414; cursor: grab; user-select: none; touch-action: none; }
+.mf-bar:active { cursor: grabbing; }
+.mf-circles, .mf-browser { height: 30px; display: flex; align-items: center; border-bottom: 1px solid rgb(255 239 255 / 15%); }
+.mf-circles { width: 20%; min-width: 64px; gap: 8px; padding: 10px; }
+.mf-c { width: 9px; height: 9px; flex: none; border-radius: 50%; box-shadow: inset 2px 2px 5px #ffffff25; cursor: pointer; }
+.mf-c:first-child { background-color: red; }
+.mf-c:nth-child(2) { background-color: rgb(204, 167, 4); }
+.mf-c:last-child { background-color: green; }
+.mf-c:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.mf-browser { width: 80%; flex: 1; min-width: 0; padding: 5px; gap: 10px; }
+.mf-chevrons { display: flex; }
+.mf-chevrons button { display: flex; cursor: pointer; }
+.mf-chevrons button:disabled { opacity: .35; cursor: default; }
+.mf-search { position: relative; border: 0.5px solid #fff; border-radius: 5px; padding: 5px 5px 5px 24px; width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+  font-size: 10px; color: rgb(204, 204, 204); box-shadow: inset 2px 2px 2px #ffffff25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-ui); }
+.mf-search svg { position: absolute; left: 10px; }
+.mf-search span { overflow: hidden; text-overflow: ellipsis; }
+.mf-body { flex: 1; overflow-y: auto; padding: 24px; display: grid; align-content: start; gap: 20px; }
+@media (max-width: 640px) { .mf-win { left: 8px !important; top: 8px !important; width: calc(100vw - 16px) !important; height: calc(100vh - 16px) !important; } .mf-win.min { height: 31px !important; } .mf-bar { cursor: default; } .mf-rz { display: none; } }
 #gate { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: var(--bg-default); }
 #gate .box { display: grid; gap: 16px; justify-items: center; text-align: center; max-width: 360px; }
 #gate .mark { width: 72px; height: 72px; }
@@ -437,8 +472,7 @@ body.open .panel { opacity: 1; visibility: visible; transform: none; transition:
     <div class="board" id="board"></div>
   </section>
 </div></main>
-<div class="overlay" id="overlay"></div>
-<aside class="panel" id="panel" inert role="dialog" aria-modal="true"></aside>
+<div id="wins"></div><div id="mf-snap" aria-hidden="true"></div>
 <div class="toast t-mono-bold" id="toast" hidden role="status"></div>
 <div id="gate" hidden><div class="rays" aria-hidden="true"></div><div class="box"><span class="mark" aria-hidden="true"></span><h1 class="t-h-sm">manasflows</h1>
   <p class="t-p-small muted">Entre com a sua conta @__ALLOWED_DOMAIN__.</p><div id="gbtn"></div><p class="t-p-small err" id="gate-err" hidden></p></div></div>
@@ -468,7 +502,7 @@ $("#h-ico").outerHTML = ic("painel", "ico-lg");
 const CLIENT_ID = "__GOOGLE_CLIENT_ID__";
 let token = "", me = "";
 try { token = sessionStorage.getItem("wa-id") || ""; } catch {}
-let cases = [], fClient = "Todos", current = null, openedAt = 0, showClosed = false;
+let cases = [], fClient = "Todos", showClosed = false;
 const ageOf = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso)) / 60000)); return m < 60 ? `${m} min` : m < 1440 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} d`; };
 const median = (xs) => { const a = xs.slice().sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
 // Signals of rubber-stamping: decisions taken in seconds and suggested texts sent untouched.
@@ -524,7 +558,7 @@ function toast(m) { const t = $("#toast"); t.textContent = m; t.hidden = false; 
 async function load() {
   if (!signedIn()) return signIn();
   $("#who").textContent = me;
-  try { cases = await api("cases"); render(); } catch (e) { toast(e.message); }
+  try { cases = await api("cases"); render(); if (!load.done) { load.done = true; restoreWins(); } } catch (e) { toast(e.message); }
 }
 const open = (c) => c.status !== "fechado";
 const shown = (c) => (showClosed ? !open(c) : open(c));
@@ -539,7 +573,7 @@ function render() {
     return `<div class="col s-${col.id}"><div class="col-head"><span class="name">${ic(col.icon, "ico-md")}<span class="t-h-sm">${col.title}</span><span class="count">${list.length}</span></span><span class="t-p-mini muted">Você: ${col.todo}</span></div>
       ${list.length ? list.map(card).join("") : `<div class="empty t-p-mini low">Nenhum pedido aqui</div>`}</div>`;
   }).join("");
-  document.querySelectorAll(".card").forEach((el, i) => { el.style.setProperty("--i", Math.min(i, 8)); el.style.viewTransitionName = `c-${el.dataset.id}`; el.classList.toggle("on", current?.id === el.dataset.id); el.onclick = () => show(el.dataset.id); });
+  document.querySelectorAll(".card").forEach((el, i) => { el.style.setProperty("--i", Math.min(i, 8)); el.style.viewTransitionName = `c-${el.dataset.id}`; el.classList.toggle("on", wins.has(el.dataset.id)); el.onclick = () => openWin(el.dataset.id); });
 }
 // Cards glide to their new place when the list changes instead of the board being redrawn.
 const morph = (fn) => (document.startViewTransition && !matchMedia("(prefers-reduced-motion: reduce)").matches ? document.startViewTransition(fn) : fn());
@@ -567,9 +601,7 @@ function card(c) {
       <span class="cta t-mono-bold">${esc(nextStep(c))}${c.waiting ? ic("arrow") : ""}</span></span></button>`;
 }
 const gate = (ok, label) => `<li class="t-p-small">${ic(ok ? "resolvido" : "close")}${label}</li>`;
-function show(id, dir = 1) {
-  const c = cases.find((x) => x.id === id); if (!c) return hide(); current = c; openedAt = Date.now();
-  const q = queue(), at = q.indexOf(id);
+function detail(c) {
   const s = c.session;
   let turn = `<p class="t-p-small muted">O agente ainda está trabalhando neste pedido.</p>`;
   if (c.waiting) {
@@ -595,8 +627,7 @@ function show(id, dir = 1) {
         <div class="actions"><button class="btn solid t-mono-bold" data-act="${c.verdict === "ambiguo" ? "perguntar" : "enviar"}">Enviar</button><button class="btn t-mono-bold" data-act="encerrar">Encerrar sem responder</button></div></div>`;
     }
   }
-  const p = $("#panel");
-  p.innerHTML = `<div class="p-top"><span class="status t-mono-bold">${esc(STATE_NAMES[c.verdict] || "Em leitura")}</span><span class="tag t-label">${esc(moduleName(c.module))}</span><span class="pager t-mono"><button class="icon-btn back" id="prev" aria-label="Pedido anterior" title="Pedido anterior" ${at <= 0 ? "disabled" : ""}>${ic("arrow", "ico-md")}</button>${at + 1} de ${q.length}<button class="icon-btn" id="next" aria-label="Próximo pedido" title="Próximo pedido" ${at >= q.length - 1 ? "disabled" : ""}>${ic("arrow", "ico-md")}</button></span><button class="icon-btn close" id="x" aria-label="Fechar" title="Fechar">${ic("close", "ico-md")}</button></div>
+  return `<div class="p-top"><span class="status t-mono-bold">${esc(STATE_NAMES[c.verdict] || "Em leitura")}</span><span class="tag t-label">${esc(moduleName(c.module))}</span></div>
     <div class="sec"><span class="meta t-mono"><span>${ic("user")}${esc(person(c))}</span>${c.client === "desconhecido" ? "" : `<span>${ic("company")}${esc(c.client)}</span>`}<span>${ic("clock")}${when(c.receivedAt)}</span><span>${ic(c.source === "slack" ? "slack" : "concierge")}${c.source === "slack" ? "Slack" : "Concierge"}</span></span></div>
     ${c.lastError ? `<div class="sec"><p class="reason t-p-small" style="border-left-color:var(--bad)">${esc(c.lastError)}</p></div>` : ""}
     <div class="sec"><span class="t-label">O que pediram${(c.messages || []).length > 1 ? ` · ${c.messages.length} mensagens` : ""}</span>${((c.messages || []).length ? c.messages : [{ text: c.message, at: c.receivedAt }]).map((m) => `<div class="quote t-p-small"><span class="t-mono muted">${when(m.at)}</span><br>${esc(m.text)}</div>`).join("")}</div>
@@ -607,40 +638,209 @@ function show(id, dir = 1) {
     ${c.gates && c.gates.isBug ? `<div class="sec"><span class="t-label">Sensores</span><ul class="signals">${gate(c.gates.isBug, "Classificado como defeito")}${gate(c.gates.reproduced, "Defeito reproduzido por teste" + (c.reproduction ? `: ${esc(c.reproduction)}` : ""))}${gate(c.gates.checksPassed, "Checagens do repositório verdes")}</ul></div>` : ""}
     ${turn}
     <div class="sec"><span class="t-label">Decisões</span><ul class="timeline">${(c.decisions || []).map((d) => `<li><span class="dot"></span><span class="t-p-mini"><span class="t-mono muted">${when(d.at)}</span> · ${esc(d.by)} · ${esc(d.action)}${typeof d.seconds === "number" ? ` · em ${d.seconds} s` : ""}${d.edited === false ? " · sem editar" : ""}${d.note ? ` · “${esc(d.note)}”` : ""}</span></li>`).join("") || `<li class="t-p-mini muted">Nenhuma ainda</li>`}</ul></div>`;
-  p.style.setProperty("--from", `${dir * 14}px`); p.scrollTop = 0; p.inert = false; document.body.classList.add("open");
-  document.querySelectorAll(".card").forEach((el) => el.classList.toggle("on", el.dataset.id === id));
-  $("#x").onclick = hide; $("#prev").onclick = () => step(-1); $("#next").onclick = () => step(1);
-  p.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => decide(b.dataset.act)));
 }
-function hide() { $("#panel").inert = true; document.body.classList.remove("open"); current = null; document.querySelectorAll(".card.on").forEach((el) => el.classList.remove("on")); }
-function step(d) { const q = queue(), id = q[q.indexOf(current?.id) + d]; if (id) show(id, d); }
+
+// ---- Windows: each case opens in its own window, moved by its title bar and resized from any edge, like a desktop.
+// Drag to the left or right edge to fill half the screen, to the top to fill it all. Double-click the bar to maximise.
+// Positions live in this browser only (localStorage); nothing about them reaches the server.
+const wins = new Map(); // case id -> { el, openedAt, mode, prev, min, restH }
+let zTop = 30, dragging = false;
+const MIN_W = 300, MIN_H = 254, BAR = 31, GAP = 8;
+const CHEV_L = `<svg viewBox="0 0 20 20" height="16" width="16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path transform="translate(6.25 3.75)" d="M0,6.25,6.25,0l.875.875L1.75,6.25l5.375,5.375L6.25,12.5Z" fill="white"></path></svg>`;
+const CHEV_R = `<svg viewBox="0 0 20 20" height="16" width="16" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><path transform="translate(6.625 3.75)" d="M7.125,6.25.875,12.5,0,11.625,5.375,6.25,0,.875.875,0Z" fill="white"></path></svg>`;
+const LENS = `<svg xmlns="http://www.w3.org/2000/svg" width="7.89" height="7.887" viewBox="0 0 16.89 16.887" aria-hidden="true"><path d="M16.006,16.887h0l-4.743-4.718a6.875,6.875,0,1,1,.906-.906l4.719,4.744-.88.88ZM6.887,1.262a5.625,5.625,0,1,0,5.625,5.625A5.631,5.631,0,0,0,6.887,1.262Z" transform="translate(0.003 0)" fill="white"></path></svg>`;
+const rectOf = (el) => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight });
+const zoneRect = (z) => {
+  const W = innerWidth, H = innerHeight;
+  if (z === "max") return { x: GAP, y: GAP, w: W - 2 * GAP, h: H - 2 * GAP };
+  if (z === "left") return { x: GAP, y: GAP, w: Math.round(W / 2) - GAP * 1.5, h: H - 2 * GAP };
+  return { x: Math.round(W / 2) + GAP / 2, y: GAP, w: Math.round(W / 2) - GAP * 1.5, h: H - 2 * GAP };
+};
+function place(el, r, animate) {
+  if (animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) { el.classList.add("anim"); clearTimeout(el._anim); el._anim = setTimeout(() => el.classList.remove("anim"), 340); }
+  el.style.left = `${Math.round(r.x)}px`; el.style.top = `${Math.round(r.y)}px`; el.style.width = `${Math.round(r.w)}px`; el.style.height = `${Math.round(r.h)}px`;
+}
+function setMode(w, mode, animate = true) {
+  if (w.min) { w.min = false; w.el.classList.remove("min"); }
+  if (mode === "normal") { if (w.prev) place(w.el, w.prev, animate); }
+  else { if (w.mode === "normal") w.prev = rectOf(w.el); place(w.el, zoneRect(mode), animate); }
+  w.mode = mode; w.el.classList.toggle("snapped", mode !== "normal"); saveWins();
+}
+function toggleMin(w) {
+  const r = rectOf(w.el);
+  if (w.min) { w.min = false; w.el.classList.remove("min"); place(w.el, { ...r, h: w.restH || 640 }, true); }
+  else { w.restH = r.h; w.min = true; place(w.el, { ...r, h: BAR }, true); setTimeout(() => w.min && w.el.classList.add("min"), 200); }
+  saveWins();
+}
+function saveWins() {
+  const list = [...wins.entries()].map(([id, w]) => ({ id, ...rectOf(w.el), z: +w.el.style.zIndex, mode: w.mode, prev: w.prev, min: w.min, restH: w.restH }));
+  try { localStorage.setItem("mf-wins", JSON.stringify(list)); } catch {}
+}
+function markOpen() { document.querySelectorAll(".card").forEach((el) => el.classList.toggle("on", wins.has(el.dataset.id))); }
+function front(el) {
+  if (el.classList.contains("front")) return;
+  el.style.zIndex = ++zTop;
+  document.querySelectorAll(".mf-win.front").forEach((w) => w.classList.remove("front"));
+  el.classList.add("front");
+}
+function fill(id) {
+  const w = wins.get(id), c = cases.find((x) => x.id === id);
+  if (!w || !c) return;
+  const q = queue(), at = q.indexOf(id);
+  w.el.setAttribute("aria-label", `Pedido de ${person(c)}`);
+  w.el.querySelector(".mf-search span").textContent = `${at >= 0 ? `${at + 1} de ${q.length} · ` : ""}${person(c)}${c.client === "desconhecido" ? "" : ` · ${c.client}`}`;
+  w.el.querySelector("[data-go='-1']").disabled = at <= 0;
+  w.el.querySelector("[data-go='1']").disabled = at < 0 || at >= q.length - 1;
+  const body = w.el.querySelector(".mf-body");
+  body.innerHTML = detail(c); body.scrollTop = 0;
+  body.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => decide(id, b.dataset.act)));
+}
+function openWin(id, saved) {
+  if (wins.has(id)) { const w = wins.get(id); if (w.min) toggleMin(w); front(w.el); saveWins(); return; }
+  if (!cases.some((x) => x.id === id)) return;
+  const el = document.createElement("section");
+  el.className = "mf-win"; el.setAttribute("role", "dialog"); el.tabIndex = -1; el.dataset.id = id;
+  el.innerHTML = `<div class="mf-bar"><div class="mf-circles"><button class="mf-c" data-w="close" aria-label="Fechar" title="Fechar"></button><button class="mf-c" data-w="min" aria-label="Minimizar" title="Minimizar"></button><button class="mf-c" data-w="max" aria-label="Maximizar" title="Maximizar"></button></div>
+    <div class="mf-browser"><div class="mf-chevrons"><button data-go="-1" aria-label="Pedido anterior" title="Pedido anterior">${CHEV_L}</button><button data-go="1" aria-label="Próximo pedido" title="Próximo pedido">${CHEV_R}</button></div><div class="mf-search">${LENS}<span></span></div></div></div>
+    <div class="mf-body"></div>${["n", "s", "e", "w", "ne", "nw", "se", "sw"].map((d) => `<div class="mf-rz" data-rz="${d}"></div>`).join("")}`;
+  $("#wins").append(el);
+  const w = { el, openedAt: Date.now(), mode: saved?.mode || "normal", prev: saved?.prev, min: !!saved?.min, restH: saved?.restH };
+  wins.set(id, w);
+  // New windows cascade from the top right so the one underneath stays visible.
+  const n = (wins.size - 1) % 8, ww = Math.min(520, innerWidth - 32), hh = Math.min(640, innerHeight - 96);
+  const r = saved ? { x: saved.x, y: saved.y, w: saved.w, h: saved.h } : { x: innerWidth - ww - 40 - n * 28, y: 72 + n * 28, w: ww, h: hh };
+  r.x = Math.max(-r.w + 120, Math.min(r.x, innerWidth - 120)); r.y = Math.max(0, Math.min(r.y, innerHeight - BAR));
+  const at = w.mode !== "normal" ? zoneRect(w.mode) : r;
+  place(el, w.min ? { ...at, h: BAR } : at);
+  el.classList.toggle("snapped", w.mode !== "normal");
+  if (w.min) el.classList.add("min");
+  el.addEventListener("pointerdown", () => front(el), true);
+  el.querySelector("[data-w=close]").onclick = () => closeWin(el.dataset.id);
+  el.querySelector("[data-w=min]").onclick = () => toggleMin(w);
+  el.querySelector("[data-w=max]").onclick = () => setMode(w, w.mode === "normal" ? "max" : "normal");
+  el.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => step(el.dataset.id, +b.dataset.go)));
+  dragBar(w); el.querySelectorAll(".mf-rz").forEach((h) => resizeFrom(w, h));
+  fill(id); front(el); if (saved?.z) el.style.zIndex = saved.z; markOpen(); saveWins();
+}
+function closeWin(id) {
+  const w = wins.get(id); if (!w) return;
+  wins.delete(id); markOpen(); saveWins();
+  w.el.classList.add("closing"); w.el.addEventListener("animationend", () => w.el.remove(), { once: true });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) w.el.remove();
+}
+// Move a window to another case in place (the arrows), keeping its position.
+function retarget(from, to) {
+  if (from === to) return;
+  if (wins.has(to)) { closeWin(from); return openWin(to); }
+  const w = wins.get(from); wins.delete(from); wins.set(to, w); w.el.dataset.id = to; w.openedAt = Date.now(); fill(to); markOpen(); saveWins();
+}
+function step(id, d) { const q = queue(), to = q[q.indexOf(id) + d]; if (to) retarget(id, to); }
+const small = () => matchMedia("(max-width: 640px)").matches;
+// Pointer moves are batched into one frame each, and the window moves on the compositor until it is dropped.
+function dragBar(w) {
+  const el = w.el, bar = el.querySelector(".mf-bar"), snap = $("#mf-snap");
+  bar.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target.closest("button") || small()) return;
+    e.preventDefault();
+    let base = rectOf(el), dx = e.clientX - base.x, dy = e.clientY - base.y;
+    let nx = base.x, ny = base.y, zone = null, raf = 0, moved = false;
+    dragging = true; bar.setPointerCapture(e.pointerId); document.body.classList.add("mf-busy");
+    const frame = () => {
+      raf = 0;
+      el.style.transform = `translate3d(${nx - base.x}px, ${ny - base.y}px, 0)`;
+      if (zone) { const z = zoneRect(zone); Object.assign(snap.style, { left: `${z.x}px`, top: `${z.y}px`, width: `${z.w}px`, height: `${z.h}px` }); snap.classList.add("on"); }
+      else snap.classList.remove("on");
+    };
+    const move = (m) => {
+      if (!moved && Math.hypot(m.clientX - e.clientX, m.clientY - e.clientY) < 3) return;
+      if (!moved && w.mode !== "normal") {
+        // A snapped window goes back to its own size under the pointer, as on a desktop.
+        const back = w.prev || { w: 520, h: 640 }, ratio = (e.clientX - base.x) / base.w;
+        w.mode = "normal"; el.classList.remove("snapped");
+        base = { x: e.clientX - ratio * back.w, y: e.clientY - 15, w: back.w, h: w.min ? BAR : back.h };
+        dx = e.clientX - base.x; dy = e.clientY - base.y; place(el, base);
+      }
+      moved = true; el.classList.add("dragging");
+      nx = Math.max(-base.w + 120, Math.min(innerWidth - 120, m.clientX - dx));
+      ny = Math.max(0, Math.min(innerHeight - BAR, m.clientY - dy));
+      zone = m.clientY <= 4 ? "max" : m.clientX <= 4 ? "left" : m.clientX >= innerWidth - 5 ? "right" : null;
+      if (!raf) raf = requestAnimationFrame(frame);
+    };
+    const up = () => {
+      cancelAnimationFrame(raf); dragging = false; document.body.classList.remove("mf-busy"); snap.classList.remove("on"); el.classList.remove("dragging");
+      bar.removeEventListener("pointermove", move); bar.removeEventListener("pointerup", up); bar.removeEventListener("pointercancel", up);
+      if (!moved) return;
+      el.style.transform = ""; place(el, { ...base, x: nx, y: ny });
+      if (zone) { w.prev = { ...base, x: nx, y: ny }; w.mode = "normal"; setMode(w, zone); } else saveWins();
+    };
+    bar.addEventListener("pointermove", move); bar.addEventListener("pointerup", up); bar.addEventListener("pointercancel", up);
+  });
+  bar.addEventListener("dblclick", (e) => { if (!e.target.closest("button") && !small()) setMode(w, w.mode === "normal" ? "max" : "normal"); });
+}
+function resizeFrom(w, handle) {
+  const el = w.el, d = handle.dataset.rz;
+  handle.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    const base = rectOf(el), sx = e.clientX, sy = e.clientY;
+    let r = base, raf = 0;
+    if (w.mode !== "normal") { w.mode = "normal"; el.classList.remove("snapped"); }
+    dragging = true; handle.setPointerCapture(e.pointerId); document.body.classList.add("mf-busy");
+    const move = (m) => {
+      const dx = m.clientX - sx, dy = m.clientY - sy;
+      let { x, y, w: ww, h } = base;
+      if (d.includes("e")) ww = Math.max(MIN_W, Math.min(base.w + dx, innerWidth - x));
+      if (d.includes("s")) h = Math.max(MIN_H, Math.min(base.h + dy, innerHeight - y));
+      if (d.includes("w")) { ww = Math.max(MIN_W, base.w - dx); x = base.x + base.w - ww; if (x < 0) { ww += x; x = 0; } }
+      if (d.includes("n")) { h = Math.max(MIN_H, base.h - dy); y = base.y + base.h - h; if (y < 0) { h += y; y = 0; } }
+      r = { x, y, w: ww, h };
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; place(el, r); });
+    };
+    const up = () => {
+      cancelAnimationFrame(raf); place(el, r); dragging = false; document.body.classList.remove("mf-busy");
+      handle.removeEventListener("pointermove", move); handle.removeEventListener("pointerup", up); handle.removeEventListener("pointercancel", up);
+      saveWins();
+    };
+    handle.addEventListener("pointermove", move); handle.addEventListener("pointerup", up); handle.addEventListener("pointercancel", up);
+  });
+}
+// Snapped and maximised windows follow the screen when it changes size.
+addEventListener("resize", () => { for (const w of wins.values()) if (w.mode !== "normal") place(w.el, zoneRect(w.mode)); });
+function restoreWins() {
+  let list = []; try { list = JSON.parse(localStorage.getItem("mf-wins") || "[]"); } catch {}
+  list.sort((a, b) => (a.z || 0) - (b.z || 0)).forEach((s) => { if (cases.some((c) => c.id === s.id)) openWin(s.id, s); });
+  zTop = Math.max(zTop, ...[...wins.values()].map((w) => +w.el.style.zIndex || 0));
+  saveWins();
+}
+const focused = () => { const el = document.querySelector(".mf-win.front"); return el && wins.has(el.dataset.id) ? el.dataset.id : null; };
 addEventListener("keydown", (e) => {
-  if (!current) return;
-  if (e.key === "Escape") return hide();
+  const id = focused(); if (!id) return;
+  if (e.key === "Escape") return closeWin(id);
   if (/^(TEXTAREA|INPUT)$/.test(e.target.tagName)) return;
-  if (e.key === "ArrowRight" || e.key === "j") step(1);
-  if (e.key === "ArrowLeft" || e.key === "k") step(-1);
+  if (e.key === "ArrowRight" || e.key === "j") step(id, 1);
+  if (e.key === "ArrowLeft" || e.key === "k") step(id, -1);
 });
-$("#overlay").onclick = hide;
-async function decide(action) {
-  const field = action === "autorizar_deploy" ? $("#checked") : $("#note");
+async function decide(id, action) {
+  const w = wins.get(id); if (!w) return;
+  const box = w.el.querySelector(".mf-body");
+  const field = box.querySelector(action === "autorizar_deploy" ? "#checked" : "#note");
   const note = field ? field.value.trim() : "";
   // One click, one decision: a second click on a slow connection must not send twice.
-  $("#panel").querySelectorAll("[data-act]").forEach((b) => (b.disabled = true));
+  box.querySelectorAll("[data-act]").forEach((b) => (b.disabled = true));
   try {
-    await api(`cases/${current.id}/decision`, { method: "POST", body: JSON.stringify({ action, note: note || undefined, seconds: Math.round((Date.now() - openedAt) / 1000) }) });
-    // Keep the rhythm: the decided card leaves and the next one that waits for a person opens in place.
-    const done = current.id, q = queue(), rest = q.slice(q.indexOf(done) + 1).concat(q.slice(0, q.indexOf(done)));
-    const next = rest.find((id) => cases.find((c) => c.id === id)?.waiting);
-    const leaving = document.querySelector(`.card[data-id="${done}"]`); if (leaving) leaving.classList.add("leaving");
-    cases = cases.map((c) => (c.id === done ? { ...c, waiting: false } : c));
+    await api(`cases/${id}/decision`, { method: "POST", body: JSON.stringify({ action, note: note || undefined, seconds: Math.round((Date.now() - w.openedAt) / 1000) }) });
+    // Keep the rhythm: the decided card leaves and the next case that waits for a person, and is not open elsewhere, takes its window.
+    const q = queue(), rest = q.slice(q.indexOf(id) + 1).concat(q.slice(0, q.indexOf(id)));
+    const next = rest.find((x) => !wins.has(x) && cases.find((c) => c.id === x)?.waiting);
+    const leaving = document.querySelector(`.card[data-id="${id}"]`); if (leaving) leaving.classList.add("leaving");
+    cases = cases.map((c) => (c.id === id ? { ...c, waiting: false } : c));
     toast("Decisão registrada.");
-    if (next) show(next, 1); else hide();
+    if (next) retarget(id, next); else closeWin(id);
     setTimeout(async () => { try { const fresh = await api("cases"); morph(() => { cases = fresh; render(); }); } catch {} }, 1500);
-  } catch (e) { toast(e.message); $("#panel").querySelectorAll("[data-act]").forEach((b) => (b.disabled = false)); }
+  } catch (e) { toast(e.message); box.querySelectorAll("[data-act]").forEach((b) => (b.disabled = false)); }
 }
 document.body.classList.add("fresh"); setTimeout(() => document.body.classList.remove("fresh"), 1200);
-load(); setInterval(() => { if (!current) load(); }, 30000);
+load(); setInterval(() => { if (!dragging) load(); }, 30000);
 </script>
 </body>
 </html>
