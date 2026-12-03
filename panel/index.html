@@ -11,13 +11,13 @@
    one white rounded-xl container holding filters, metric cards and the 4-column board; right side panel for detail.
    Tokens are copied from kipon-ui docs/tokens.md (semantic layer, light + dark). */
 :root {
-  --bg-default: #ffffff; --bg-muted: #fafaf9; --bg-hover: #f5f5f4; --bg-hl-primary: #eef3fd; --bg-hl-secondary: #f3f1fc;
-  --bg-overlay: rgba(12,10,9,.35); --header-end: #eef4ff;
-  --brand-primary: #2f5fc4; --brand-secondary: #1d1f4e;
-  --text-body: #0c0a09; --text-heading: #1d1f4e; --text-highlight: #2f5fc4; --text-muted: #78716c; --text-low: #a8a29e;
-  --text-nav: #1d1f4e; --text-invert: rgba(255,255,255,.95);
+  --bg-default: #ffffff; --bg-muted: #fafaf9; --bg-hover: #f5f5f4; --bg-hl-primary: #f3f0fd; --bg-hl-secondary: #f7f3fd;
+  --bg-overlay: rgba(12,10,9,.35); --header-end: #f5f1ff;
+  --brand-primary: #7357cf; --brand-secondary: #2a1f5c;
+  --text-body: #0c0a09; --text-heading: #2a1f5c; --text-highlight: #7357cf; --text-muted: #78716c; --text-low: #a8a29e;
+  --text-nav: #2a1f5c; --text-invert: rgba(255,255,255,.95);
   --icon-default: #0c0a09; --icon-muted: #78716c; --icon-low: #a8a29e;
-  --stroke-default: #d6d3d1; --stroke-input: #e5e5e5; --stroke-colored: #a9c4f0; --stroke-primary: #2f5fc4;
+  --stroke-default: #d6d3d1; --stroke-input: #e5e5e5; --stroke-colored: #cdbff3; --stroke-primary: #7357cf;
   --success: #05a548; --success-bg: #ccfcdc; --warning-bg: #fff6d3;
   --blue: #3f91dc; --blue-l: #c6fbfe; --brown: #e6794f; --brown-l: #ffdfc6; --gray: #717171; --gray-l: #ececec;
   --green: #349f4c; --green-l: #b5f8bf; --orange: #ee9145; --orange-l: #ffefc4; --purple: #b14fd6; --purple-l: #f3d8fd;
@@ -29,13 +29,13 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg-default: #0d0e22; --bg-muted: #15172f; --bg-hover: #1b1e3a; --bg-hl-primary: #172a52; --bg-hl-secondary: #221e45;
-    --bg-overlay: rgba(0,0,0,.55); --header-end: #121a3a;
-    --brand-primary: #86a9f0; --brand-secondary: #b3a6ee;
-    --text-body: #fafaf9; --text-heading: #b9cdf5; --text-highlight: #86a9f0; --text-muted: #bebeb7; --text-low: #8a868a;
-    --text-nav: #b9c6ea; --text-invert: rgba(0,0,0,.9);
+    --bg-default: #110f24; --bg-muted: #1a1730; --bg-hover: #211d3b; --bg-hl-primary: #2a2150; --bg-hl-secondary: #261c45;
+    --bg-overlay: rgba(0,0,0,.55); --header-end: #1a1438;
+    --brand-primary: #b3a1f2; --brand-secondary: #cdbff7;
+    --text-body: #fafaf9; --text-heading: #d2c8f8; --text-highlight: #b3a1f2; --text-muted: #bebeb7; --text-low: #8a868a;
+    --text-nav: #c6bce8; --text-invert: rgba(0,0,0,.9);
     --icon-default: #fafaf9; --icon-muted: #bebeb7; --icon-low: #8a868a;
-    --stroke-default: #2a2d48; --stroke-input: #2a2d48; --stroke-colored: #2e4377; --stroke-primary: #86a9f0;
+    --stroke-default: #2e2a48; --stroke-input: #2e2a48; --stroke-colored: #44387a; --stroke-primary: #b3a1f2;
     --success: #3cc85f; --success-bg: #0f3219; --warning-bg: #372d0f;
     --blue: #5aa5eb; --blue-l: #122a3c; --brown: #eb9169; --brown-l: #3c2316; --gray: #a0a0a0; --gray-l: #323032;
     --green: #4bc364; --green-l: #14371e; --orange: #f5a55f; --orange-l: #3c2a12; --purple: #be78e6; --purple-l: #32193c;
@@ -44,13 +44,13 @@
   }
 }
 :root[data-theme="dark"] {
-  --bg-default: #0d0e22; --bg-muted: #15172f; --bg-hover: #1b1e3a; --bg-hl-primary: #172a52; --bg-hl-secondary: #221e45;
-  --bg-overlay: rgba(0,0,0,.55); --header-end: #121a3a;
-  --brand-primary: #86a9f0; --brand-secondary: #b3a6ee;
-  --text-body: #fafaf9; --text-heading: #b9cdf5; --text-highlight: #86a9f0; --text-muted: #bebeb7; --text-low: #8a868a;
-  --text-nav: #b9c6ea; --text-invert: rgba(0,0,0,.9);
+  --bg-default: #110f24; --bg-muted: #1a1730; --bg-hover: #211d3b; --bg-hl-primary: #2a2150; --bg-hl-secondary: #261c45;
+  --bg-overlay: rgba(0,0,0,.55); --header-end: #1a1438;
+  --brand-primary: #b3a1f2; --brand-secondary: #cdbff7;
+  --text-body: #fafaf9; --text-heading: #d2c8f8; --text-highlight: #b3a1f2; --text-muted: #bebeb7; --text-low: #8a868a;
+  --text-nav: #c6bce8; --text-invert: rgba(0,0,0,.9);
   --icon-default: #fafaf9; --icon-muted: #bebeb7; --icon-low: #8a868a;
-  --stroke-default: #2a2d48; --stroke-input: #2a2d48; --stroke-colored: #2e4377; --stroke-primary: #86a9f0;
+  --stroke-default: #2e2a48; --stroke-input: #2e2a48; --stroke-colored: #44387a; --stroke-primary: #b3a1f2;
   --success: #3cc85f; --success-bg: #0f3219; --warning-bg: #372d0f;
   --blue: #5aa5eb; --blue-l: #122a3c; --brown: #eb9169; --brown-l: #3c2316; --gray: #a0a0a0; --gray-l: #323032;
   --green: #4bc364; --green-l: #14371e; --orange: #f5a55f; --orange-l: #3c2a12; --purple: #be78e6; --purple-l: #32193c;
@@ -95,7 +95,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .icon-btn { width: 36px; height: 36px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; color: var(--brand-primary); transition: background var(--motion-duration-hover) var(--motion-ease-out); }
 .icon-btn:hover { background: var(--bg-hl-primary); }
 .banner { background: var(--brand-secondary); color: #ffffff; padding-block: 10px; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: center; flex-wrap: wrap; }
-:root[data-theme="dark"] .banner { color: #0d0e22; }
+:root[data-theme="dark"] .banner { color: #110f24; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .banner { color: #0c0a09; } }
 
 main { padding-block: 24px 64px; }
@@ -230,7 +230,7 @@ textarea { width: 100%; min-height: 104px; resize: vertical; border: 1px solid v
 .status .ico { width: 14px; height: 14px; }
 
 .s-duvida { --h: var(--orange); --hl: var(--orange-l); }
-.s-ambiguo { --h: var(--purple); --hl: var(--purple-l); }
+.s-ambiguo { --h: var(--brand-primary); --hl: var(--bg-hl-primary); }
 .s-existe { --h: var(--blue); --hl: var(--blue-l); }
 .s-resolvido { --h: var(--success); --hl: var(--success-bg); }
 .s-analise { --h: var(--text-muted); --hl: var(--bg-hover); }
@@ -283,9 +283,9 @@ textarea { width: 100%; min-height: 104px; resize: vertical; border: 1px solid v
 @media (max-width: 640px) { .sk-cols { grid-template-columns: minmax(0, 1fr); } }
 
 /* chart series (validated: light passes with CVD/contrast relief = 2px gaps, legend, tooltip, table; dark passes on #0c0a09) */
-:root { --o-resolvido: #05a548; --o-ambiguo: #8e5bd6; --o-existe: #3f91dc; --o-duvida: #ee9145; --on-strong: #ffffff; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --o-resolvido: #28a046; --o-ambiguo: #a77be3; --o-existe: #3b86d4; --o-duvida: #d9822f; --on-strong: #0c0a09; } }
-:root[data-theme="dark"] { --o-resolvido: #28a046; --o-ambiguo: #a77be3; --o-existe: #3b86d4; --o-duvida: #d9822f; --on-strong: #0c0a09; }
+:root { --o-resolvido: #05a548; --o-ambiguo: #7357cf; --o-existe: #3f91dc; --o-duvida: #ee9145; --on-strong: #ffffff; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --o-resolvido: #28a046; --o-ambiguo: #a690ec; --o-existe: #3b86d4; --o-duvida: #d9822f; --on-strong: #0c0a09; } }
+:root[data-theme="dark"] { --o-resolvido: #28a046; --o-ambiguo: #a690ec; --o-existe: #3b86d4; --o-duvida: #d9822f; --on-strong: #0c0a09; }
 
 /* deploy step */
 .step { border: 1px solid var(--stroke-default); border-radius: 12px; padding: 14px; display: grid; gap: 10px; background: var(--bg-default); }
