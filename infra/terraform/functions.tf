@@ -12,6 +12,8 @@ locals {
   st_resume = { Effect = "Allow", Action = "states:SendTaskSuccess", Resource = "*" }
   st_start  = { Effect = "Allow", Action = "states:StartExecution", Resource = local.flow_arn }
   st_model  = { Effect = "Allow", Action = ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream"], Resource = "*" }
+  # A JWT for the role itself, which Anthropic exchanges for an API token. It has no resource ARN.
+  st_identity = { Effect = "Allow", Action = "sts:GetWebIdentityToken", Resource = "*" }
   st_vm = [for s in [
     { Effect = "Allow", Action = ["sqs:SendMessage", "sqs:GetQueueAttributes"], Resource = one(aws_sqs_queue.fix[*].arn) },
     { Effect = "Allow", Action = ["ec2:StartInstances"], Resource = one(aws_instance.fix[*].arn) },
@@ -36,17 +38,24 @@ locals {
       timeout = 120
       memory  = 512
       env = {
-        MODEL_FAST          = var.model_fast
-        MODEL_MID           = var.model_mid
-        MODEL_STRONG        = var.model_strong
-        MODEL_REGION        = var.region
-        FIX_ENABLED         = tostring(var.fix_enabled)
-        KNOWLEDGE_BUCKET    = local.bucket
-        CONCIERGE_REPLY_URL = var.concierge_reply_url
-        POSTHOG_HOST        = var.posthog_host
-        POSTHOG_PROJECT_ID  = var.posthog_project_id
+        MODEL_FAST     = var.model_fast
+        MODEL_MID      = var.model_mid
+        MODEL_STRONG   = var.model_strong
+        MODEL_REGION   = var.region
+        MODEL_PROVIDER = var.model_provider
+        # Read by the Anthropic SDK; the function keeps the token file fresh (src/lib/identity.ts).
+        ANTHROPIC_FEDERATION_RULE_ID  = var.anthropic_federation_rule_id
+        ANTHROPIC_ORGANIZATION_ID     = var.anthropic_organization_id
+        ANTHROPIC_SERVICE_ACCOUNT_ID  = var.anthropic_service_account_id
+        ANTHROPIC_WORKSPACE_ID        = var.anthropic_workspace_id
+        ANTHROPIC_IDENTITY_TOKEN_FILE = "/tmp/anthropic-identity-token"
+        FIX_ENABLED                   = tostring(var.fix_enabled)
+        KNOWLEDGE_BUCKET              = local.bucket
+        CONCIERGE_REPLY_URL           = var.concierge_reply_url
+        POSTHOG_HOST                  = var.posthog_host
+        POSTHOG_PROJECT_ID            = var.posthog_project_id
       }
-      statements = [local.st_secrets, local.st_write, local.st_model, { Effect = "Allow", Action = "s3:GetObject", Resource = "${aws_s3_bucket.artifacts.arn}/knowledge/*" }]
+      statements = [local.st_secrets, local.st_write, local.st_model, local.st_identity, { Effect = "Allow", Action = "s3:GetObject", Resource = "${aws_s3_bucket.artifacts.arn}/knowledge/*" }]
     }
     dispatch-fix = {
       env        = merge(local.vm_env, { FIX_REPO = var.product_repo, FIX_CALLBACK_URL = "${local.api_base}/fix/result" })

@@ -1,6 +1,8 @@
 import { AnthropicBedrock } from "@anthropic-ai/bedrock-sdk";
+import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { z } from "zod";
+import { refreshIdentityToken } from "./identity.js";
 import type { ModuleDoc } from "./knowledge.js";
 import type { RequestCase, SessionEvidence } from "./types.js";
 
@@ -37,9 +39,18 @@ Preencha:
 - reason: por que essa categoria, citando a evidência ou a decisão anterior.
 - suggestedReply: mensagem curta em português para quem pediu. Em ambiguo, uma pergunta objetiva; em ja_existe, o caminho; nos demais, uma confirmação de recebimento.`;
 
-// The Mantle endpoint does not serve these models on this account (404 / 403 on 2026-11-27),
-// so this uses bedrock-runtime with the cross-region inference profiles the account lists.
-let client: AnthropicBedrock | undefined;
+// MODEL_PROVIDER=anthropic calls the Claude API, signed in by workload identity federation: the
+// function's AWS role gets a JWT from STS and Anthropic exchanges it, so no key is stored.
+// Anything else uses Bedrock (bedrock-runtime with the account's cross-region inference profiles;
+// the Mantle endpoint did not serve these models here, 404 / 403 on 2026-11-27).
+let client: Anthropic | AnthropicBedrock | undefined;
+async function getClient(): Promise<Anthropic | AnthropicBedrock> {
+  if (process.env.MODEL_PROVIDER === "anthropic") {
+    await refreshIdentityToken();
+    return (client ??= new Anthropic());
+  }
+  return (client ??= new AnthropicBedrock({ awsRegion: process.env.MODEL_REGION ?? "us-east-1" }));
+}
 
 export interface Knowledge {
   index: ModuleDoc[];
@@ -119,8 +130,7 @@ export async function triage(
 
 /** Returns undefined when the model declines or the output does not parse: the caller sends the case to a person. */
 async function run(model: string, effort: "low" | "medium", c: RequestCase, context: string, session?: SessionEvidence, first?: Triage, knowledge?: Knowledge): Promise<Triage | undefined> {
-  client ??= new AnthropicBedrock({ awsRegion: process.env.MODEL_REGION ?? "us-east-1" });
-  const response = await client.messages.parse({
+  const response = await (await getClient()).messages.parse({
     model,
     max_tokens: 4000,
     // Haiku 4.5 rejects the effort parameter; every later model accepts it.

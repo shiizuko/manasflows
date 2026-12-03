@@ -21,20 +21,52 @@ variable "allowed_domain" {
   default     = "kipon.io"
 }
 
-# ---- Models (Bedrock inference profiles) ----
+# ---- Models ----
+variable "model_provider" {
+  description = "anthropic: Claude API, signed in by workload identity federation. bedrock: Bedrock inference profiles (then use us.anthropic.* model IDs)."
+  type        = string
+  default     = "anthropic"
+  validation {
+    condition     = contains(["anthropic", "bedrock"], var.model_provider)
+    error_message = "model_provider must be anthropic or bedrock."
+  }
+}
+
 variable "model_fast" {
   type    = string
-  default = "us.anthropic.claude-haiku-5-5"
+  default = "claude-haiku-5-5"
 }
 
 variable "model_mid" {
   type    = string
-  default = "us.anthropic.claude-sonnet-5-5"
+  default = "claude-sonnet-5-5"
 }
 
 variable "model_strong" {
   type    = string
-  default = "us.anthropic.claude-opus-5-5"
+  default = "claude-opus-5-5"
+}
+
+# Workload identity federation: which Anthropic rule, organization, service account and workspace
+# the triage function's AWS role signs in to. Identifiers, not secrets.
+variable "anthropic_federation_rule_id" {
+  type    = string
+  default = "fdrl_01NiYnWZYqJesVVia4JTG3cA"
+}
+
+variable "anthropic_organization_id" {
+  type    = string
+  default = "23c4ab21-f530-4d45-b032-5fe10c32c090"
+}
+
+variable "anthropic_service_account_id" {
+  type    = string
+  default = "svac_01CW6WvgcyXW33ssVFYNi4Qj"
+}
+
+variable "anthropic_workspace_id" {
+  type    = string
+  default = "wrkspc_01J8LsPejp4Q8HCKmnETeHRT"
 }
 
 variable "fix_model" {
