@@ -130,7 +130,8 @@ resource "aws_instance" "fix" {
 
   lifecycle {
     # A newer Ubuntu image or the VM stopping itself must not make Terraform rebuild or restart it.
-    ignore_changes = [ami, user_data]
+    # A stopped instance has no public IP, which the provider reads as a forced replacement.
+    ignore_changes = [ami, user_data, associate_public_ip_address]
   }
 }
 
