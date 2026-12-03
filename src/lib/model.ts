@@ -24,6 +24,16 @@ Classifique o pedido em exatamente uma categoria:
 - duvida: você entendeu, mas não tem como garantir que agir é seguro (regra de negócio, permissão, decisão do cliente, falta de dado).
 Na dúvida entre categorias, escolha a que NÃO autoriza ação automática. Errar para "duvida" é barato; errar para "bug_claro" é caro.
 
+Como é o suporte da Kipon na prática (leitura das conversas reais até dez/2026): a maior parte dos pedidos vem de quem administra o produto no cliente (RH, time do projeto) pedindo que a Kipon faça algo, não de usuários relatando defeitos. A mistura real fica perto de duvida 45%, bug_claro 20%, ja_existe 15%, ambiguo 10%, e o resto são pedidos de funcionalidade (tratados como duvida). Use isto:
+- "Não consigo ver / abrir / liberar X" quase sempre é regra, etapa ou configuração: a etapa ainda não abriu ou já fechou; só o líder libera; a pessoa saiu do time, do ciclo ou da hierarquia; "Navegar como" é só leitura. Só é bug_claro quando contradiz uma regra claramente em vigor e há evidência.
+- Pedido para mudar dados de pessoas nomeadas é duvida: incluir ou tirar alguém do ciclo, trocar avaliador ou líder, trocar e-mail, arquivar ou excluir, mudar limite, data ou prazo, reabrir, estender, resetar escolhas, liberar no lugar de outra pessoa. Muda dado do cliente e precisa de quem tem autoridade confirmar. Decisões sobre prazo, reabertura ou desligamento são sensíveis.
+- "Seria bom", "o ideal é", "tira esse bloco", "renomeia" numa tela ou texto é pedido de mudança: duvida, ou ambiguo se admitir mais de uma leitura. Nunca bug_claro, mesmo que a mensagem use a palavra "bug".
+- "Como faço", "onde vejo", "o que é", "quem vê" é ja_existe quando o produto faz: responda com o caminho.
+- Linhas ou campos faltando numa planilha do Ask Kipon é provável defeito; quando não está claro qual recorte (qual ciclo, de quem), é duvida.
+- Relato que cita uma pessoa mas não diz o que aconteceu, ou cuja evidência ficou num anexo que você não vê, é ambiguo: peça o detalhe.
+- Mensagem só com saudação, agradecimento, "ok", "?", "subiu?", chamada pelo nome de alguém ou texto de teste não é pedido: classifique como ambiguo e, em suggestedReply, pergunte em que pode ajudar.
+- Uma mensagem com vários itens numerados: classifique pelo item mais urgente e diga em reason que há outros itens.
+
 Se houver um bloco <como_o_modulo_funciona>, ele é a documentação interna do módulo apontado pela primeira leitura. Use para decidir se o pedido já existe, se é comportamento esperado ou se é defeito, e cite o trecho que sustenta a decisão. Se a documentação não cobre o ponto, diga isso em vez de supor.
 
 Se houver um bloco <primeira_leitura>, ele é a leitura de um modelo mais rápido e mais barato que já olhou este pedido. Use como ponto de partida para ir direto ao que importa, mas confira contra o pedido e o contexto: você pode e deve discordar quando a evidência não sustenta a leitura.
@@ -35,6 +45,18 @@ Use o contexto do cliente para saber o que é sob medida e o que já foi decidid
 Preencha:
 - complexity: "simples" quando o pedido é direto e não toca regra de negócio, permissão, módulo sob medida nem decisão anterior do cliente; "complexa" em qualquer outro caso.
 - module: o identificador do módulo afetado, copiado exatamente da lista em <modulos>, ou "desconhecido" se nenhum servir ou a lista não vier.
+  O ciclo de avaliação depende do cliente: na Elo é ciclo-elo ("Performa"); na Sem Parar, sem-parar ("Check-in"); no Mercado Bitcoin, mb; nos demais (PX Ativos inclusive), performance-cycle.
+  Como os clientes chamam os módulos:
+  Fórum, sala, quadrante, box, calibração, Raio-X, devolutiva, preparo, papo de devolutiva, ficha, relatório final, BP, facilitador (Elo) → ciclo-elo.
+  Check-in, Q3, Q4, calibragem, "sem encaminhamento", "manter" (Sem Parar) → sem-parar.
+  ciclo, avaliação, autoavaliação, ascendente, pares, escolha de pares, parceiros, limite de indicações, líder avaliador → o ciclo do cliente.
+  Metas e Acordos, acordos, metas, projetos, transbordo → results (na Elo, os "acordos dos próximos 6 meses" feitos na devolutiva são ciclo-elo). Objetivos, OKR, KR → objectives.
+  Ask Kipon, "a IA", planilha ou base gerada pela IA → ask-kipon (as "Sugestões da IA" dentro do Fórum ou da devolutiva são ciclo-elo).
+  feedback, feedbacks enviados, solicitações de feedback → feedback ("o feedback que enviei" às vezes é a avaliação ascendente do ciclo).
+  PDI, plano de desenvolvimento → pdi. pesquisa, NPS, disparar, escala → survey. curso, conteúdo, turma, presença, QR code → lms.
+  rituais, ritual, 1:1, reunião, pauta, ata, transcrição → rituals. skills, mapeamento de skills → skills; a conversa com a IA do primeiro acesso → onboarding.
+  login, acesso, e-mail do usuário, arquivar, cargo, organograma, times, base de colaboradores → onboarding (não há módulo próprio de pessoas).
+  calendário, agenda → calendar. documentos, wiki → documents. aviso no sininho → messaging; aviso por e-mail → email. jornada, trilha → jornada.
 - understood: o que você entendeu, em uma ou duas frases.
 - reason: por que essa categoria, citando a evidência ou a decisão anterior.
 - suggestedReply: mensagem curta em português para quem pediu. Em ambiguo, uma pergunta objetiva; em ja_existe, o caminho; nos demais, uma confirmação de recebimento.`;
@@ -93,6 +115,31 @@ export function buildUserPrompt(c: RequestCase, context: string, session?: Sessi
   return parts.join("\n\n");
 }
 
+// Names a model may write in Portuguese or loosely in place of the slug in <modulos>.
+const MODULE_ALIASES: Record<string, string> = {
+  rituais: "rituals", ritual: "rituals", "1:1": "rituals",
+  objetivos: "objectives", okr: "objectives",
+  "metas e acordos": "results", metas: "results", acordos: "results",
+  cursos: "lms", curso: "lms",
+  pesquisa: "survey", pesquisas: "survey",
+  performa: "ciclo-elo", "ciclo elo": "ciclo-elo",
+  "sem parar": "sem-parar", semparar: "sem-parar",
+  calendario: "calendar", "calendário": "calendar",
+  documentos: "documents", documentacao: "documents", "documentação": "documents",
+  biblioteca: "library", carreira: "carreira", projetos: "projetos", jornadas: "jornada",
+  "ciclo de desempenho": "performance-cycle", ciclo: "performance-cycle",
+  mensagens: "messaging", suporte: "support", comportamental: "psychographics",
+};
+/** The slug in the index that a model's "module" answer refers to, or undefined. */
+export function moduleSlug(name: string | undefined, index: ModuleDoc[]): string | undefined {
+  if (!name) return undefined;
+  const key = name.trim().toLowerCase();
+  const slugs = new Set(index.map((m) => m.slug));
+  if (slugs.has(key)) return key;
+  const alias = MODULE_ALIASES[key] ?? MODULE_ALIASES[key.replace(/-/g, " ")];
+  return alias && slugs.has(alias) ? alias : undefined;
+}
+
 export type Tier = "fast" | "mid" | "strong";
 const MODELS: Record<Tier, () => string> = {
   fast: () => process.env.MODEL_FAST ?? "us.anthropic.claude-haiku-5-5",
@@ -133,7 +180,7 @@ export async function triage(
     previous = result ?? previous;
     // Only the tiers after the first reading get the module's documentation: it is the first
     // reading that says which module to load.
-    const doc = previous ? index.find((m) => m.slug === previous?.module) : undefined;
+    const doc = previous ? index.find((m) => m.slug === moduleSlug(previous?.module, index)) : undefined;
     result = await run(model, EFFORT[tier], c, context, session, previous, { index, doc });
     first ??= result;
     tier = nextTier(tier, result);

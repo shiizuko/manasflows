@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { caseId, hmacHex, safeEqual, signTs, verifyTs } from "../src/lib/ids.js";
-import { buildUserPrompt, nextTier } from "../src/lib/model.js";
+import { buildUserPrompt, moduleSlug, nextTier } from "../src/lib/model.js";
 import { decide } from "../src/lib/verdict.js";
 
 const t = (kind: "bug_claro" | "duvida" | "ambiguo" | "ja_existe", complexity: "simples" | "complexa" = "simples") => ({ kind, complexity, module: "Pesquisa", understood: "x", reason: "y", suggestedReply: "z" });
@@ -102,5 +102,20 @@ describe("buildUserPrompt", () => {
   });
   it("leaves it out on the first pass", () => {
     expect(buildUserPrompt(c, "ctx")).not.toContain("<primeira_leitura");
+  });
+});
+
+describe("moduleSlug", () => {
+  const index = ["rituals", "ciclo-elo", "results", "objectives"].map((slug) => ({ slug, summary: "", text: "" }));
+  it("keeps a slug from the list and maps Portuguese names to it", () => {
+    expect(moduleSlug("rituals", index)).toBe("rituals");
+    expect(moduleSlug("Rituais", index)).toBe("rituals");
+    expect(moduleSlug("Performa", index)).toBe("ciclo-elo");
+    expect(moduleSlug("metas e acordos", index)).toBe("results");
+  });
+  it("returns undefined for a name it cannot place", () => {
+    expect(moduleSlug("desconhecido", index)).toBeUndefined();
+    expect(moduleSlug("survey", index)).toBeUndefined();
+    expect(moduleSlug(undefined, index)).toBeUndefined();
   });
 });
