@@ -41,6 +41,16 @@ node scripts/build-knowledge.mjs <caminho-do-unique> knowledge.json
 
 Depois envie `knowledge.json` para `s3://<bucket>/knowledge/knowledge.json`. O pacote não é commitado aqui. O acesso ao código de verdade fica no workflow de correção do produto (Kipon-Co/Unique#6586).
 
+## Leitura do banco do produto
+
+Antes da triagem, um modelo pode ler o banco do Unique sobre as pessoas e os acessos citados no pedido: vínculo, papel, arquivamento, último login, times, líderes, módulos ligados, convites. Ele escreve os SELECTs, mas quem limita é o banco, não o prompt:
+
+- A role `manasflows_reader` só tem SELECT nas views do schema `manasflows` (migration `*_workflow_auto_leitura.sql` do Unique). Não escreve e não vê tabela nenhuma.
+- Cada view só devolve a empresa que o código registra para aquela conexão, por uma segunda role (`manasflows_scoper`) que o modelo nunca usa. A empresa vem do pedido (`companyId`), não do texto.
+- Cada consulta roda em transação só de leitura, com 5 s de limite e até 50 linhas; no máximo 6 por pedido.
+
+O que ele achou entra na triagem como `<dados_do_produto>` e aparece na janela do caso, com as consultas. Sem as credenciais em `/workflow-auto/unique-db-reader-url` e `/workflow-auto/unique-db-scoper-url`, a triagem roda sem essa leitura. Escrita no banco não existe.
+
 ## Sensores da correção
 
 "Resolvido" não é opinião do agente. Dois sensores rodam depois dele, no workflow do produto, e o resultado volta no retorno:

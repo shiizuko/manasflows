@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { caseId, hmacHex, safeEqual, signTs, verifyTs } from "../src/lib/ids.js";
 import { buildUserPrompt, moduleSlug, nextTier } from "../src/lib/model.js";
+import { checkSql } from "../src/lib/db.js";
 import { decide } from "../src/lib/verdict.js";
 
 const t = (kind: "bug_claro" | "duvida" | "ambiguo" | "ja_existe", complexity: "simples" | "complexa" = "simples") => ({ kind, complexity, module: "Pesquisa", understood: "x", reason: "y", suggestedReply: "z" });
@@ -117,5 +118,17 @@ describe("moduleSlug", () => {
     expect(moduleSlug("desconhecido", index)).toBeUndefined();
     expect(moduleSlug("survey", index)).toBeUndefined();
     expect(moduleSlug(undefined, index)).toBeUndefined();
+  });
+});
+
+describe("checkSql", () => {
+  it("accepts one read statement", () => {
+    expect(checkSql("select * from manasflows.pessoas")).toBeUndefined();
+    expect(checkSql("WITH x AS (select 1) select * from x;")).toBeUndefined();
+  });
+  it("refuses writes, several statements and empty input", () => {
+    expect(checkSql("update manasflows.scope set company_id = null")).toBe("só SELECT");
+    expect(checkSql("select 1; delete from x")).toBe("uma consulta por vez");
+    expect(checkSql("  ")).toBe("consulta vazia");
   });
 });

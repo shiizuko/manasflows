@@ -1,5 +1,5 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
-import { clientFromSlackChannel } from "../lib/context.js";
+import { clientFromSlackChannel, companyIdOf } from "../lib/context.js";
 import { openOrResume } from "../lib/flow.js";
 import { caseId, hmacHex, safeEqual } from "../lib/ids.js";
 import { secret } from "../lib/secrets.js";
@@ -50,6 +50,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     source: "slack",
     originRef: `${e.channel}:${e.thread_ts ?? e.ts}`,
     client: clientFromSlackChannel(e.channel),
+    companyId: companyIdOf(clientFromSlackChannel(e.channel)),
     requester: e.user ?? "desconhecido",
     message: e.text,
   });

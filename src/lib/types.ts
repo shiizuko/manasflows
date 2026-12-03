@@ -46,7 +46,13 @@ export interface RequestCase {
   module?: string;
   requester: string;
   requesterEmail?: string;
-  /** First message of the request. Untrusted input: only ever sent to a model call that has no tools and no secrets. */
+  /** Workspace of the request in the product, when known. Scopes every database read. */
+  companyId?: string;
+  /** What the read of the product database found, as given to the triage. */
+  productFacts?: string;
+  /** Each query the agent ran on the product database, for the person deciding to check. */
+  dbReads?: { sql: string; rows: number; error?: string }[];
+  /** First message of the request. Untrusted input: only ever sent to a model call with no secrets and no write tools; the one tool it meets reads the product database, which the database itself limits to the requester's company. */
   message: string;
   /** Every message of the same request, in order. People often describe one problem over several messages. */
   messages: { at: string; text: string }[];

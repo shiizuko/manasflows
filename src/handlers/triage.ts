@@ -1,4 +1,6 @@
 import { clientContext } from "../lib/context.js";
+import { dbConfigured } from "../lib/db.js";
+import { investigate } from "../lib/investigate.js";
 import { modules } from "../lib/knowledge.js";
 import { moduleSlug, triage } from "../lib/model.js";
 import { lastSession } from "../lib/posthog.js";
@@ -21,6 +23,16 @@ export async function handler(input: { caseId: string }): Promise<{ caseId: stri
   }
 
   // A model failure must not strand the case: it goes to a person with the reason.
+  // Reading the product database is optional: if it fails, the triage runs without it.
+  if (c.companyId && (await dbConfigured())) {
+    const found = await investigate(c).catch((err: unknown) => {
+      console.error("database read failed", err);
+      return { facts: undefined, reads: [] };
+    });
+    c.productFacts = found.facts;
+    c.dbReads = found.reads;
+  }
+
   const index = await modules();
   const outcome = await triage(c, clientContext(c.client), session, index).catch((err: unknown) => {
     console.error("triage failed", err);
@@ -33,6 +45,8 @@ export async function handler(input: { caseId: string }): Promise<{ caseId: stri
     verdict: d.verdict,
     gates: d.gates,
     session,
+    productFacts: c.productFacts,
+    dbReads: c.dbReads,
     triageModel: model,
     firstPassKind: first?.kind,
     module: t ? (moduleSlug(t.module, index) ?? t.module) : undefined,

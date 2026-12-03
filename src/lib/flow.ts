@@ -16,7 +16,7 @@ async function start(id: string, name: string): Promise<void> {
   await sfn.send(new StartExecutionCommand({ stateMachineArn: process.env.STATE_MACHINE_ARN, name, input: JSON.stringify({ caseId: id }) }));
 }
 
-type Incoming = Pick<RequestCase, "source" | "originRef" | "client" | "requester" | "requesterEmail" | "message">;
+type Incoming = Pick<RequestCase, "source" | "originRef" | "client" | "companyId" | "requester" | "requesterEmail" | "message">;
 export type Outcome = "opened" | "reopened" | "resumed" | "appended" | "ignored";
 
 /**

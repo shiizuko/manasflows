@@ -27,6 +27,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     source: "concierge",
     originRef: p.conversationId,
     client: clientFromCompanyId(p.companyId),
+    companyId: p.companyId,
     requester: p.requesterName,
     requesterEmail: p.requesterEmail,
     message: p.text,

@@ -26,3 +26,9 @@ export function clientContext(name: string): string {
   const entry = LIST.find((c) => c.name === name);
   return entry ? (FILES[entry.slug] ?? "") : "";
 }
+
+/** The client's workspace id in the product, when there is exactly one to choose. */
+export function companyIdOf(name: string): string | undefined {
+  const ids = LIST.find((c) => c.name === name)?.companyIds ?? [];
+  return ids.length === 1 ? ids[0] : undefined;
+}

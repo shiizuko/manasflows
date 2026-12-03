@@ -34,6 +34,8 @@ Como é o suporte da Kipon na prática (leitura das conversas reais até dez/202
 - Mensagem só com saudação, agradecimento, "ok", "?", "subiu?", chamada pelo nome de alguém ou texto de teste não é pedido: classifique como ambiguo e, em suggestedReply, pergunte em que pode ajudar.
 - Uma mensagem com vários itens numerados: classifique pelo item mais urgente e diga em reason que há outros itens.
 
+Se houver um bloco <dados_do_produto>, ele é o que uma leitura do banco do produto encontrou sobre as pessoas e os acessos citados no pedido (vínculo, papel, arquivamento, último login, times, líderes, módulos). É fato, não opinião: use para separar defeito de configuração ou permissão, e cite o dado em reason.
+
 Se houver um bloco <como_o_modulo_funciona>, ele é a documentação interna do módulo apontado pela primeira leitura. Use para decidir se o pedido já existe, se é comportamento esperado ou se é defeito, e cite o trecho que sustenta a decisão. Se a documentação não cobre o ponto, diga isso em vez de supor.
 
 Se houver um bloco <primeira_leitura>, ele é a leitura de um modelo mais rápido e mais barato que já olhou este pedido. Use como ponto de partida para ir direto ao que importa, mas confira contra o pedido e o contexto: você pode e deve discordar quando a evidência não sustenta a leitura.
@@ -66,7 +68,7 @@ Preencha:
 // Anything else uses Bedrock (bedrock-runtime with the account's cross-region inference profiles;
 // the Mantle endpoint did not serve these models here, 404 / 403 on 2026-11-27).
 let client: Anthropic | AnthropicBedrock | undefined;
-async function getClient(): Promise<Anthropic | AnthropicBedrock> {
+export async function getClient(): Promise<Anthropic | AnthropicBedrock> {
   if (process.env.MODEL_PROVIDER === "anthropic") {
     await refreshIdentityToken();
     // Passed explicitly: the SDK reads the federation variables only after finding a home
@@ -100,6 +102,7 @@ export function buildUserPrompt(c: RequestCase, context: string, session?: Sessi
       ? `<sessao_posthog>\ninício: ${session.start}\nfim: ${session.end}\npáginas: ${session.paths.join(" → ")}\nrage clicks: ${session.rageclicks}\nerros capturados: ${session.exceptions}\n</sessao_posthog>`
       : "<sessao_posthog>indisponível</sessao_posthog>",
   ];
+  if (c.productFacts) parts.push(`<dados_do_produto>\n${c.productFacts}\n</dados_do_produto>`);
   if (knowledge?.index.length) parts.push(`<modulos>\n${knowledge.index.map((m) => `${m.slug}: ${m.summary}`).join("\n")}\n</modulos>`);
   if (knowledge?.doc) parts.push(`<como_o_modulo_funciona modulo="${knowledge.doc.slug}">\n${knowledge.doc.text}\n</como_o_modulo_funciona>`);
   if (c.humanNotes?.length) parts.push(`<notas_do_time>\n${c.humanNotes.join("\n")}\n</notas_do_time>`);
@@ -141,7 +144,7 @@ export function moduleSlug(name: string | undefined, index: ModuleDoc[]): string
 }
 
 export type Tier = "fast" | "mid" | "strong";
-const MODELS: Record<Tier, () => string> = {
+export const MODELS: Record<Tier, () => string> = {
   fast: () => process.env.MODEL_FAST ?? "us.anthropic.claude-haiku-5-5",
   mid: () => process.env.MODEL_MID ?? "us.anthropic.claude-sonnet-5-5",
   strong: () => process.env.MODEL_STRONG ?? "us.anthropic.claude-opus-5-5",
