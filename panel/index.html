@@ -507,21 +507,7 @@ const ageOf = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date
 const median = (xs) => { const a = xs.slice().sort((x, y) => x - y); return a.length ? a[Math.floor(a.length / 2)] : null; };
 // Signals of rubber-stamping: decisions taken in seconds and suggested texts sent untouched.
 function health() {
-  const waiting = cases.filter((c) => open(c) && c.waiting);
-  const oldest = waiting.map((c) => c.receivedAt).sort()[0];
-  const all = cases.flatMap((c) => c.decisions || []);
-  const timed = all.filter((d) => typeof d.seconds === "number");
-  const sent = all.filter((d) => typeof d.edited === "boolean");
-  const fast = timed.filter((d) => d.seconds < 10).length;
-  const untouched = sent.filter((d) => !d.edited).length;
-  // Said the way a person would say it, and only when there is something to say.
-  const how = [];
-  if (timed.length) how.push(`${fast} de ${timed.length} decisões foram tomadas em menos de 10 segundos`);
-  if (sent.length) how.push(`${untouched} de ${sent.length} mensagens saíram sem ninguém mexer no texto do agente`);
-  $("#health").innerHTML = `<strong>${waiting.length ? `${waiting.length} ${waiting.length === 1 ? "pedido espera" : "pedidos esperam"} você` : "Nada esperando você agora"}</strong>
-    ${oldest ? `<span class="item">o mais antigo chegou há <b>${ageOf(oldest)}</b></span>` : ""}
-    <button class="chip t-mono-bold" aria-pressed="${showClosed}" id="closed">${showClosed ? "Ver abertos" : "Ver fechados"}</button>
-    ${how.length ? `<span class="how">${how.join(" · ")}.</span>` : ""}`;
+  $("#health").innerHTML = `<button class="chip t-mono-bold" aria-pressed="${showClosed}" id="closed">${showClosed ? "Ver abertos" : "Ver fechados"}</button>`;
   $("#closed").onclick = () => morph(() => { showClosed = !showClosed; render(); });
 }
 

@@ -47,7 +47,20 @@ let client: Anthropic | AnthropicBedrock | undefined;
 async function getClient(): Promise<Anthropic | AnthropicBedrock> {
   if (process.env.MODEL_PROVIDER === "anthropic") {
     await refreshIdentityToken();
-    return (client ??= new Anthropic());
+    // Passed explicitly: the SDK reads the federation variables only after finding a home
+    // directory for its config, and a Lambda function has none.
+    return (client ??= new Anthropic({
+      config: {
+        organization_id: process.env.ANTHROPIC_ORGANIZATION_ID,
+        workspace_id: process.env.ANTHROPIC_WORKSPACE_ID,
+        authentication: {
+          type: "oidc_federation",
+          federation_rule_id: process.env.ANTHROPIC_FEDERATION_RULE_ID ?? "",
+          service_account_id: process.env.ANTHROPIC_SERVICE_ACCOUNT_ID,
+          identity_token: { source: "file", path: process.env.ANTHROPIC_IDENTITY_TOKEN_FILE ?? "" },
+        },
+      },
+    }));
   }
   return (client ??= new AnthropicBedrock({ awsRegion: process.env.MODEL_REGION ?? "us-east-1" }));
 }

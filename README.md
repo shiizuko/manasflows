@@ -55,7 +55,7 @@ Só com os dois verdes e um PR aberto o caso vira "resolvido". A API recusa auto
 Toda decisão passa por uma pessoa: o agente nunca responde ao cliente sozinho. Se a fila cresce, a aprovação pode virar reflexo. O que existe para perceber e evitar isso:
 
 - **Fila em ordem.** O painel mostra o mais antigo primeiro.
-- **Sinais medidos.** Cada decisão grava quanto tempo levou e se o texto sugerido foi editado. O painel mostra a mediana do tempo, a parcela decidida em menos de 10 segundos e a parcela enviada sem editar.
+- **Sinais medidos.** Cada decisão grava quanto tempo levou e se o texto sugerido foi editado (em `decisions`, no caso). O painel não mostra esses números.
 - **Aprovação com conteúdo.** Autorizar deploy exige sensores verdes e uma nota do que foi conferido.
 
 ## Regras de desenho
